@@ -4,8 +4,9 @@ const crypto = require('node:crypto');
 const p = require('./package');
 const publisher = require('../../shared/addon-publishers');
 const { fetchText } = require('./network');
-const INDEX_URL = 'https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/addons/catalog/previews.json';
-const PREFIX = 'https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/addons/previews/';
+const sources = require('./store-sources');
+const INDEX_URL = sources.catalogUrl('previews');
+const PREFIX = sources.RAW_ROOT + 'addons/previews/';
 const MAX_VIDEO = 8 * 1024 * 1024, MAX_CACHE = 50_000_000;
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 function validateIndex(value, bundled = false, trusted = publisher) {
@@ -17,7 +18,7 @@ function validateIndex(value, bundled = false, trusted = publisher) {
     for (const entry of value.entries) {
         p.keys(entry, ['id','version','channel','kind','url','mime','sha256','size','width','height','duration']);
         const key = `${entry.kind}:${entry.channel}:${entry.id}`;
-        if (!p.id(entry.id) || !p.version(entry.version) || entry.kind !== 'theme' || !['official','community'].includes(entry.channel) || seen.has(key) || entry.url !== `${PREFIX}${entry.id}/${entry.version}/preview.webm` || entry.mime !== 'video/webm' || !/^[a-f0-9]{64}$/.test(entry.sha256) || !Number.isSafeInteger(entry.size) || entry.size < 4 || entry.size > MAX_VIDEO || !Number.isInteger(entry.width) || entry.width < 160 || entry.width > 1280 || !Number.isInteger(entry.height) || entry.height < 90 || entry.height > 720 || !Number.isFinite(entry.duration) || entry.duration < 1 || entry.duration > 6) throw new Error('Invalid preview metadata');
+        if (!p.id(entry.id) || !p.version(entry.version) || entry.kind !== 'theme' || !['official','community'].includes(entry.channel) || seen.has(key) || !sources.isPreviewUrl(entry.url,entry) || entry.mime !== 'video/webm' || !/^[a-f0-9]{64}$/.test(entry.sha256) || !Number.isSafeInteger(entry.size) || entry.size < 4 || entry.size > MAX_VIDEO || !Number.isInteger(entry.width) || entry.width < 160 || entry.width > 1280 || !Number.isInteger(entry.height) || entry.height < 90 || entry.height > 720 || !Number.isFinite(entry.duration) || entry.duration < 1 || entry.duration > 6) throw new Error('Invalid preview metadata');
         seen.add(key);
     }
     return value;
@@ -26,7 +27,7 @@ function validateVideo(bytes, entry) {
     if (!Buffer.isBuffer(bytes) || bytes.length !== entry.size || hash(bytes) !== entry.sha256 || bytes.readUInt32BE(0) !== 0x1a45dfa3) throw new Error('Invalid preview video');
     return bytes;
 }
-function createPreviews({ directory, fetch = fetchText, builtin = require('../../../addons/catalog/previews.json'), trustedPublisher = publisher }) {
+function createPreviews({ directory, fetch = fetchText, builtin = require('../../../resources/catalogs/previews.json'), trustedPublisher = publisher }) {
     let index = validateIndex(builtin, true, trustedPublisher), initialized, pending, cacheGeneration = 0;
     const root = () => path.join(typeof directory === 'function' ? directory() : directory, 'previews');
     const indexFile = () => path.join(root(), 'index.json');
@@ -70,7 +71,7 @@ function createPreviews({ directory, fetch = fetchText, builtin = require('../..
             await initialize();
             if (refresh) {
                 pending ||= (async () => { try {
-                    const next = JSON.parse(await fetch(INDEX_URL, { limit: 128 * 1024, deadline: Date.now()+10000, signal }));
+                    const next = JSON.parse(await fetch(INDEX_URL, { limit: 128 * 1024, deadline: Date.now()+10000, signal, validateUrl: sources.validateDownloadUrl(INDEX_URL) }));
                     if (signal?.aborted) return;
                     accept(next); await save(indexFile(), p.canonical(next));
                 } catch (_) { /* Optional media never breaks the store. */ } })().finally(() => { pending = null; });

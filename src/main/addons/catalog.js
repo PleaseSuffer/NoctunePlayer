@@ -4,9 +4,10 @@ const crypto = require('node:crypto');
 const p = require('./package');
 const { fetchText, httpsUrl } = require('./network');
 const publisher = require('../../shared/addon-publishers');
+const sources = require('./store-sources');
 
-const CATALOG_URL = 'https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/addons/catalog/official.json';
-const REPOSITORY_URL = 'https://github.com/PleaseSuffer/NoctunePlayer';
+const CATALOG_URL = sources.catalogUrl('official');
+const REPOSITORY_URL = sources.REPOSITORY_URL;
 const SUBMISSION_URL = REPOSITORY_URL + '/issues/new?template=extension-submission.yml';
 const LIMIT = 4 * 1024 * 1024;
 const fields = ['id','name','description','author','type','version','revision','minNoctuneVersion','maxNoctuneVersion','permissions','homepage'];
@@ -51,17 +52,14 @@ function validateCatalog(value, trustedPublisher = publisher) {
     if (entry.homepage !== undefined) httpsUrl(entry.homepage);
     if (entry.published && !entry.packageUrl) fail();
     if (entry.packageUrl !== undefined) {
-      const url = httpsUrl(entry.packageUrl);
-      const release = url.origin === 'https://github.com' && /^\/PleaseSuffer\/NoctunePlayer\/releases\/download\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+\.noctaddon$/.test(url.pathname);
-      const raw = url.origin === 'https://raw.githubusercontent.com' && /^\/PleaseSuffer\/NoctunePlayer\/(main|[a-f0-9]{40})\/addons\/distribution\//.test(url.pathname) && url.pathname.split('/').slice(4).join('/') === 'addons/distribution/'+entry.id+'/'+entry.version+'/'+entry.id+'-'+entry.version+'.noctaddon';
-      if ((!release && !raw) || url.href !== entry.packageUrl || url.search || url.hash || /%|\\/.test(url.pathname)) fail();
+      if (!sources.isPackageUrl(entry.packageUrl, { ...entry, kind: 'extension' }, true)) fail();
     }
     artwork(entry.artwork);
   }
   return value;
 }
 
-function createAddonCatalog({ directory, appVersion, store, fetch = fetchText, builtin = require('../../../addons/catalog/official.json'), trustedPublisher = publisher }) {
+function createAddonCatalog({ directory, appVersion, store, fetch = fetchText, builtin = require('../../../resources/catalogs/official.json'), trustedPublisher = publisher }) {
   validateCatalog(builtin, trustedPublisher);
   let snapshot = builtin, source = 'builtin', initialized, pending, lastAttempt = 0, lastResult = { message: '' };
   const root = () => typeof directory === 'function' ? directory() : directory;
@@ -83,7 +81,7 @@ function createAddonCatalog({ directory, appVersion, store, fetch = fetchText, b
     lastAttempt = Date.now();
     pending = (async () => {
       try {
-        const next = validate(JSON.parse(await fetch(CATALOG_URL, { limit: LIMIT, deadline: Date.now() + 60000, headers: { 'Cache-Control': 'no-cache' } })));
+        const next = validate(JSON.parse(await fetch(CATALOG_URL, { limit: LIMIT, deadline: Date.now() + 60000, headers: { 'Cache-Control': 'no-cache' }, validateUrl: sources.validateDownloadUrl(CATALOG_URL) })));
         for (const entry of next.entries) {
           const old = snapshot.entries.find(item=>item.id===entry.id);
           if (old && (entry.revision < old.revision || p.compareVersions(entry.version,old.version)<0 || entry.revision===old.revision && (entry.sha256!==old.sha256 || p.canonical(fields.map(field=>entry[field]))!==p.canonical(fields.map(field=>old[field]))))) throw new Error((globalThis.noctuneI18n?.t("extensions.catalog.catalogModifiesAPublishedExtensionVersion", {}) ?? "Каталог изменяет опубликованную версию расширения"));
@@ -136,7 +134,7 @@ function createAddonCatalog({ directory, appVersion, store, fetch = fetchText, b
       const entry = snapshot.entries.find(candidate => candidate.id === id);
       if (!entry || !entry.published) throw new Error((globalThis.noctuneI18n?.t("extensions.catalog.packageIsNotYetPublishedInTheOfficialCatalog", {}) ?? "Пакет ещё не опубликован в официальном каталоге"));
       if (!p.compatible(entry, appVersion)) throw new Error((globalThis.noctuneI18n?.t("extensions.catalog.extensionIsIncompatibleWithThisNoctuneVersion", {}) ?? "Расширение несовместимо с этой версией Noctune"));
-      const bytes = await fetch(entry.packageUrl, { limit: p.MAX_BYTES, deadline: Date.now() + 120000, signal, onProgress });
+      const bytes = await fetch(entry.packageUrl, { limit: p.MAX_BYTES, deadline: Date.now() + 120000, signal, onProgress, validateUrl: sources.validateDownloadUrl(entry.packageUrl) });
       onProgress?.({ phase: 'verifying', received: Buffer.byteLength(bytes), total: Buffer.byteLength(bytes) });
       if (hash(bytes) !== entry.sha256) throw new Error((globalThis.noctuneI18n?.t("extensions.catalog.packageChecksumDiffersFromTheCatalog", {}) ?? "Контрольная сумма пакета не совпадает с каталогом"));
       const pkg = p.validatePackage(JSON.parse(bytes));

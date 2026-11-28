@@ -7,20 +7,19 @@ const { compareThemeVersions } = require('../theme-versions');
 const { artwork, CATALOG_FIELDS } = require('./catalog');
 const { fetchText, httpsUrl } = require('./network');
 const publisher = require('../../shared/addon-publishers');
-const URL = 'https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/addons/catalog/marketplace.json';
+const sources = require('./store-sources');
+const URL = sources.catalogUrl('marketplace');
 const LIMIT = 4 * 1024 * 1024;
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const key = entry => entry.kind + ':' + entry.id;
-function packagePath(entry) {
-  const extension = entry.kind === 'theme' ? 'noctheme' : 'noctaddon';
-  return `addons/distribution/${entry.id}/${entry.version}/${entry.id}-${entry.version}.${extension}`;
-}
+const packagePath = sources.packagePath;
+
 function validateCatalog(value, trustedPublisher = publisher, bundled = false) {
   p.keys(value, ['format','formatVersion','revision','generatedAt','entries','signature']);
   if (Buffer.byteLength(JSON.stringify(value)) > LIMIT || value.format !== 'noctune-marketplace' || value.formatVersion !== 1 || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isFinite(Date.parse(value.generatedAt)) || !Array.isArray(value.entries) || value.entries.length > 128) throw new Error('Некорректный каталог магазина');
   // An unsigned seed is trusted only as part of the shipped application. Remote
   // changes still require the pinned publisher signature; there is no trust-on-first-use.
-  const signer = p.signingIdentity(value, !bundled) || p.signingIdentity(require('../../../addons/catalog/official.json'),true);
+  const signer = p.signingIdentity(value, !bundled) || p.signingIdentity(require('../../../resources/catalogs/official.json'),true);
   if (trustedPublisher(signer) !== 'Noctune') throw new Error('Каталог не подписан доверенным издателем Noctune');
   const ids = new Set();
   for (const entry of value.entries) {
@@ -34,13 +33,13 @@ function validateCatalog(value, trustedPublisher = publisher, bundled = false) {
       if (![1,2].includes(entry.apiVersion) || entry.type !== 'theme' || entry.revision !== undefined || entry.permissions !== undefined) throw new Error('Некорректная тема');
     } else if (!['extension','integration'].includes(entry.type) || !Number.isSafeInteger(entry.revision) || entry.revision < 1 || !Array.isArray(entry.permissions) || entry.permissions.some(permission=>!p.PERMISSIONS.includes(permission)) || new Set(entry.permissions).size !== entry.permissions.length) throw new Error('Некорректное расширение');
     const url = httpsUrl(entry.packageUrl);
-    if (url.href !== entry.packageUrl || url.search || url.hash || !['https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/'+packagePath(entry)].includes(url.href)) throw new Error('Некорректный адрес пакета');
+    if (url.href !== entry.packageUrl || url.search || url.hash || !sources.isPackageUrl(entry.packageUrl,entry)) throw new Error('Некорректный адрес пакета');
     if (entry.homepage !== undefined) httpsUrl(entry.homepage);
     artwork(entry.artwork);
   }
   return value;
 }
-function createMarketplaceCatalog({ directory, appVersion, store, themeStore, fetch = fetchText, builtin = require('../../../addons/catalog/marketplace.json'), trustedPublisher = publisher }) {
+function createMarketplaceCatalog({ directory, appVersion, store, themeStore, fetch = fetchText, builtin = require('../../../resources/catalogs/marketplace.json'), trustedPublisher = publisher }) {
   let snapshot = validateCatalog(builtin,trustedPublisher,true), source = 'builtin', initialized, pending, lastAttempt = 0, message = '';
   const file = () => path.join(typeof directory === 'function' ? directory() : directory,'catalog-marketplace.json');
   const validate = value => validateCatalog(value,trustedPublisher,p.canonical(value)===p.canonical(builtin));
@@ -64,7 +63,7 @@ function createMarketplaceCatalog({ directory, appVersion, store, themeStore, fe
     lastAttempt = Date.now();
     pending = (async()=>{
       try {
-        const next = accept(validate(JSON.parse(await fetch(URL,{limit:LIMIT,deadline:Date.now()+60000,headers:{'Cache-Control':'no-cache'}}))));
+        const next = accept(validate(JSON.parse(await fetch(URL,{limit:LIMIT,deadline:Date.now()+60000,headers:{'Cache-Control':'no-cache'},validateUrl:sources.validateDownloadUrl(URL)}))));
         await fs.mkdir(path.dirname(file()),{recursive:true});
         const temp = file()+'.'+crypto.randomUUID()+'.tmp';
         try { await fs.writeFile(temp,p.canonical(next),{mode:0o600}); await fs.rename(temp,file()); } finally { await fs.rm(temp,{force:true}); }
@@ -101,7 +100,7 @@ function createMarketplaceCatalog({ directory, appVersion, store, themeStore, fe
       await initialize(); await update();
       const entry = snapshot.entries.find(item=>item.id===id && item.kind===kind && (channel===undefined || item.channel===channel));
       if (!entry || !p.compatible(entry,appVersion)) throw new Error('Пакет недоступен для этой версии Noctune');
-      const bytes = await fetch(entry.packageUrl,{limit:kind==='theme'?themes.MAX_BYTES:p.MAX_BYTES,deadline:Date.now()+120000,signal,onProgress});
+      const bytes = await fetch(entry.packageUrl,{limit:kind==='theme'?themes.MAX_BYTES:p.MAX_BYTES,deadline:Date.now()+120000,signal,onProgress,validateUrl:sources.validateDownloadUrl(entry.packageUrl)});
       onProgress?.({phase:'verifying',received:Buffer.byteLength(bytes),total:Buffer.byteLength(bytes)});
       if (digest(bytes)!==entry.sha256) throw new Error('Контрольная сумма пакета не совпадает с каталогом');
       if (kind === 'theme') {

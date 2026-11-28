@@ -39,7 +39,7 @@ let networkCalls=0, offline=false, marketplaceOffline=false;
     }
     const pkg=p.sign(p.validatePackage({format:'noctune-addon',formatVersion:1,manifest:JSON.parse(fs.readFileSync(path.join(addonDirectory,'manifest.json'),'utf8')),files}),key);
     const bytes=p.canonical(pkg),identity=p.signingIdentity(pkg,true);
-    const seed=JSON.parse(fs.readFileSync(path.join(source,'addons/catalog/official.json'),'utf8'));
+    const seed=JSON.parse(fs.readFileSync(path.join(source,'resources/catalogs/official.json'),'utf8'));
     const metadata=Object.fromEntries(catalogModule.CATALOG_FIELDS.filter(field=>pkg.manifest[field]!==undefined).map(field=>[field,pkg.manifest[field]]));
     const entry={...seed.entries[0],...metadata,publisher:identity,published:true,packageUrl:'https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/addons/distribution/'+pkg.manifest.id+'/'+pkg.manifest.version+'/'+pkg.manifest.id+'-'+pkg.manifest.version+'.noctaddon',sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
     const fixture=p.sign({...seed,entries:[entry]},key);
@@ -57,7 +57,7 @@ let networkCalls=0, offline=false, marketplaceOffline=false;
         networkCalls++;if(offline)throw new Error('Offline');return url===catalogModule.CATALOG_URL?(await delay(180),p.canonical(fixture)):transfer(bytes,options,'official');
     }});
     const marketplaceModule=require(path.join(source,'src/main/addons/marketplace'));
-    const marketplaceSeed=require(path.join(source,'addons/catalog/marketplace.json'));
+    const marketplaceSeed=require(path.join(source,'resources/catalogs/marketplace.json'));
     const communityThemes=marketplaceSeed.entries.filter(entry=>entry.kind==='theme'&&entry.channel==='community');
     const originalMarketplace=marketplaceModule.createMarketplaceCatalog;
     marketplaceModule.createMarketplaceCatalog=options=>originalMarketplace({...options,fetch:async (url,options)=>{

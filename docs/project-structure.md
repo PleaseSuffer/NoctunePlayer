@@ -68,11 +68,7 @@ LICENSE                           Лицензия MIT
 `src/main/addons/`. Изолированное исполнение и SDK — в `src/renderer/addons/`,
 вкладка настроек — в `src/renderer/ui/addon-settings.js`. Примеры и схема manifest
 хранятся в `addons/`; исходники расширений, примеры и инструменты SDK не включаются
-в production-пакет. Каталоги `addons/catalog/official.json` и
-`addons/catalog/marketplace.json` входят в приложение для работы магазина без
-сети. Пакеты расширений и тем в `addons/distribution/` устанавливаются отдельно
-и исключены из сборки приложения. Темы Ноктилии находятся в `themes/official/`,
-пользовательская Яндекс.Музыка — в `addons/community/yandex-music/`.
+в production-пакет. Снимки трёх подписанных каталогов в resources/catalogs/ входят в приложение для работы без сети. Актуальные исходники и пакеты дополнений публикуются в [NoctuneStore](https://github.com/PleaseSuffer/NoctuneStore). Старые файлы addons/catalog/, addons/distribution/ и addons/previews/ сохраняются для ранее выпущенных клиентов и не включаются в новые установщики. [Миграция и проверка магазина](addon-store.md).
 Декларации SDK находятся в `addons/sdk.d.ts`. [Формат расширений](extensions-api-v1.md).
 
 `npm start` запускает `src/main/index.js`. Главное окно загружает `src/renderer/index.html`; системные API доступны интерфейсу через мост `window.noctune` из `src/preload/index.js`.

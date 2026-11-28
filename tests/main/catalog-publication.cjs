@@ -5,9 +5,9 @@ const {createSceneThemeStore}=require('../../src/main/scene-themes');
 (async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'noctune-publication-'));
  try{
-  const files=new Map([[official.CATALOG_URL,'addons/catalog/official.json'],[marketplace.CATALOG_URL,'addons/catalog/marketplace.json']]);
+  const files=new Map([[official.CATALOG_URL,'resources/catalogs/official.json'],[marketplace.CATALOG_URL,'resources/catalogs/marketplace.json']]);
   for(const catalog of [...files.values()])for(const entry of JSON.parse(await fs.readFile(catalog,'utf8')).entries){
-   const prefix='https://raw.githubusercontent.com/PleaseSuffer/NoctunePlayer/main/';assert(entry.packageUrl.startsWith(prefix));
+   const prefix='https://raw.githubusercontent.com/PleaseSuffer/NoctuneStore/main/';assert(entry.packageUrl.startsWith(prefix));
    const file=entry.packageUrl.slice(prefix.length);assert(!file.includes('..'));files.set(entry.packageUrl,file);
   }
   const requested=new Set();

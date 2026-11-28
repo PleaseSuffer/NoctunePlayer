@@ -7,9 +7,9 @@ ipcMain.on('i18n:initial', event => { event.returnValue = { locale:'ru', catalog
 const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms));
 async function waitFor(check) { const until=Date.now()+15000; while(Date.now()<until){ if(await check())return; await sleep(50); } throw Error('Preview state timeout'); }
 app.whenReady().then(async()=>{
-    const index = require('../addons/catalog/previews.json'), themeId=process.argv.find(arg=>arg.startsWith('--theme='))?.slice(8), preview = themeId ? index.entries.find(entry=>entry.id===themeId) : index.entries[0];
+    const index = require('../resources/catalogs/previews.json'), themeId=process.argv.find(arg=>arg.startsWith('--theme='))?.slice(8), preview = themeId ? index.entries.find(entry=>entry.id===themeId) : index.entries[0];
     assert(preview,'at least one demonstration video is available');
-    const catalog = require('../addons/catalog/marketplace.json'), item=catalog.entries.find(entry=>entry.id===preview.id);
+    const catalog = require('../resources/catalogs/marketplace.json'), item=catalog.entries.find(entry=>entry.id===preview.id);
     const bytes = await fs.readFile(path.join(root,'addons/previews',preview.id,preview.version,'preview.webm'));
     let requests=0, fail=false, held, hold=false, canceled=0;
     const service = require('../src/main/addons/previews').createPreviews({directory:path.join(out,'cache'),fetch:async()=>bytes});
