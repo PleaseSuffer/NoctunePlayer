@@ -47,3 +47,25 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Add-on authoring lives in NoctuneStore. Keep existing local checkouts untracked.
+# Public legacy catalogs, distributions and previews must remain tracked.
+/addons/official/noctune-*/
+/addons/community/
+/themes/official/
+/themes/community/
+/themes/packages/
+/scripts/publish-official-addons.cjs
+/scripts/publish-marketplace.cjs
+/scripts/publish-previews.cjs
+/scripts/update-addon-catalog.cjs
+/scripts/render-theme-preview.cjs
+/scripts/prepare-scene-assets.cjs
+# Legacy authoring checks may remain on a developer machine, outside the public suite.
+/tests/main/official-addon-publishing.cjs
+/tests/main/marketplace-publishing.cjs
+/tests/main/preview-publishing.cjs
+/tests/renderer/chroma.cjs
+/tests/renderer/official-extensions.cjs
+/tests/renderer/yandex-downloads.cjs
+/tests/native-official-extensions-probe.cjs

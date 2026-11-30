@@ -30,14 +30,7 @@ let networkCalls=0, offline=false, marketplaceOffline=false;
 
 (async()=>{
     const key=crypto.generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'pem'});
-    const addonDirectory=path.join(root,'addons/official/noctune-chroma');
-    const files={};
-    for(const name of fs.readdirSync(addonDirectory,{recursive:true})){
-        const filename=path.join(addonDirectory,name);
-        if(!fs.statSync(filename).isFile()||name==='manifest.json')continue;
-        files[name.split(path.sep).join('/')]=/\.(js|json|md|txt)$/.test(name)?fs.readFileSync(filename,'utf8'):{encoding:'base64',data:fs.readFileSync(filename).toString('base64')};
-    }
-    const pkg=p.sign(p.validatePackage({format:'noctune-addon',formatVersion:1,manifest:JSON.parse(fs.readFileSync(path.join(addonDirectory,'manifest.json'),'utf8')),files}),key);
+    const pkg=p.sign(require('./helpers/legacy-store.cjs').addon('noctune-chroma'),key);
     const bytes=p.canonical(pkg),identity=p.signingIdentity(pkg,true);
     const seed=JSON.parse(fs.readFileSync(path.join(source,'resources/catalogs/official.json'),'utf8'));
     const metadata=Object.fromEntries(catalogModule.CATALOG_FIELDS.filter(field=>pkg.manifest[field]!==undefined).map(field=>[field,pkg.manifest[field]]));

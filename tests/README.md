@@ -23,7 +23,6 @@
 ./node_modules/.bin/electron tests/native-metadata-sources-probe.cjs
 ./node_modules/.bin/electron tests/native-open-addon-probe.cjs
 ./node_modules/.bin/electron tests/native-addon-store-probe.cjs
-./node_modules/.bin/electron tests/native-official-extensions-probe.cjs
 ./node_modules/.bin/electron tests/native-open-theme-probe.cjs
 ./node_modules/.bin/electron tests/native-mini-player-early-quit-probe.cjs
 ./node_modules/.bin/electron tests/native-scene-themes-probe.cjs
@@ -48,7 +47,6 @@
 | `native-metadata-sources-probe.cjs` | Источники обложек и текстов локальных треков в Worker, загрузка без токенов и catalog.register, работа без Last.fm, скрытые пути файлов и очистка после отключения; поддерживает `--app-asar=...` |
 | `native-open-addon-probe.cjs` | Открытие .noctaddon при холодном старте и повторном запуске, одно окно для повторного файла, отмена, неизменяемый снимок пакета, обновление и повреждённый файл; поддерживает `--app-asar=...` |
 | `native-addon-store-probe.cjs` | NocStore, подписанные каталоги, известный и неизвестный размер загрузки, заполнение кнопки и прогресс внизу окна, ошибки и повторная установка, плитки тем, поиск и работа без сети |
-| `native-official-extensions-probe.cjs` | Затихание звука в Sleep, выбор всех шести схем Shades, схемы Dusk и восстановление обоев, работа выпадающих списков и сохранение прокрутки |
 | `native-open-theme-probe.cjs` | Установщик тем, отмена, установка и обновление, уведомления и повторное открытие файлов |
 | `native-scene-themes-probe.cjs` | Отрисовка Canvas, изоляция песочницы, жизненный цикл палитры и включение тем в настоящем приложении |
 | `native-playback-queue-probe.cjs` | Добавление из меню и переносом из плейлиста, drag&drop очереди, кнопки и клавиатура, удаление, запуск и переход по очереди, очистка без остановки, безопасные названия, обе темы и окна 360–1100 px; `--english` проверяет английский |
@@ -89,9 +87,6 @@ node tests/native-theme-associations-probe.cjs
 
 Интеграционные проверки расширений принимают параметр
 `--app-asar=dist/linux-unpacked/resources/app.asar` для запуска кода из сборки.
-Проверка официальных расширений дополнительно принимает
-`--official-packages=addons/packages` для проверки локально собранных подписанных
-пакетов.
 
 Контекстные действия провайдеров дополнительно проверяются в
 `renderer/provider-actions.cjs`: привязка к выбранному треку, валидация ответа,
@@ -108,10 +103,11 @@ node tests/native-theme-associations-probe.cjs
 в репозиторий сеансы профилирования, сравнения с историческими реализациями и
 снимки экрана, привязанные к отдельным выпускам.
 
-`main/official-addon-publishing.cjs` проверяет обнаружение исходников, подготовку
-подписанного каталога и пакетов в репозитории, неизменность опубликованных версий,
-повторный запуск генератора, обновление через каталог с подтверждением пользователя
-и поведение при ошибках сети. Используются временные ключи и тестовые ответы.
+Тесты установки, миграции и контрактов сцен используют неизменённые пакеты из
+`addons/distribution/`. `helpers/legacy-store.cjs` восстанавливает каталоги сцен
+только во временной папке: игнорируемые авторские исходники не нужны.
+Проверки публикации и поведения самих дополнений относятся к NoctuneStore;
+их прежние локальные копии исключены из публичного набора NoctunePlayer.
 
 
 `main/addon-downloads.cjs` проверяет потоковое сохранение MP3 больше 4 МБ,

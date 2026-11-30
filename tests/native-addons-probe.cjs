@@ -189,7 +189,6 @@ app.on('browser-window-created', (_, win) => {
                 const { validatePackage, signingIdentity } = require('../src/main/addons/package');
                 validatePackage(official);
                 assert.equal(signingIdentity(official, true), require('../addons/official/publisher.json').fingerprint);
-                assert.equal(official.files['main.js'], fs.readFileSync(path.join(root, 'addons/official/noctune-chroma/main.js'), 'utf8'));
                 dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [officialFile] });
                 await run(`document.getElementById('addons-import').click()`);
                 installer = await installerWindow('Noctune Chroma');

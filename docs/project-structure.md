@@ -133,7 +133,7 @@ npm run dist -- --linux pacman --publish never '-c.linux.maintainer=Maintainer <
 
 ## Проверки
 
-Контракт тем v1 описан в [themes-api-v1.md](themes-api-v1.md), API тем v2 — в [themes-api-v2.md](themes-api-v2.md). Обе версии используют `src/renderer/effects/scene-host.js` и версионированный `scene-sdk.js`; TypeScript-декларации v2 находятся в `themes/sdk.d.ts`. Валидатор и упаковщик в `src/main/scene-themes.js` выбирают версию из пакета. Эталон v2 находится в `themes/examples/api-v2`, готовый контейнер — в `themes/packages/api-v2-demo.noctheme`.
+Контракт тем v1 описан в [themes-api-v1.md](themes-api-v1.md), API тем v2 — в [themes-api-v2.md](themes-api-v2.md). Обе версии используют `src/renderer/effects/scene-host.js` и версионированный `scene-sdk.js`; TypeScript-декларации v2 находятся в `themes/sdk.d.ts`. Валидатор и упаковщик в `src/main/scene-themes.js` выбирают версию из пакета. Эталон v2 находится в `themes/examples/api-v2`; контейнер `themes/packages/api-v2-demo.noctheme` создаётся локально упаковщиком и не хранится в Git.
 
 ```bash
 npm test
@@ -161,7 +161,7 @@ npm test
 `build.files` в `package.json` перечисляет исполняемые модули main/preload,
 HTML/CSS/JS интерфейса, общие runtime-модули и стили контролов
 (`src/shared/settings-controls.css`), подписанный каталог магазина
-(`addons/catalog/official.json` и `addons/catalog/marketplace.json`),
+(`resources/catalogs/official.json`, `resources/catalogs/marketplace.json` и `resources/catalogs/previews.json`),
 встроенные обои, иконки и лицензию. Electron-builder добавляет production-зависимости.
 Декларации типов находятся в `addons/sdk.d.ts` и `themes/sdk.d.ts`; документация,
 примеры, упаковщики и локальная веб-страница перенаправления остаются в репозитории.

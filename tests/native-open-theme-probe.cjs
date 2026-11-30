@@ -23,7 +23,7 @@ async function finish(code) {
     fsSync.mkdirSync(output, {recursive:true});
     markerExisted = fsSync.existsSync(migrationMarker);
     app.setPath('userData', fsSync.mkdtempSync(path.join(output, 'user-data-')));
-    const theme = JSON.parse(fsSync.readFileSync(path.join(root, 'themes/packages/03-rain-window.noctheme'), 'utf8'));
+    const theme = require('../src/main/scene-themes').validatePackage(JSON.parse(fsSync.readFileSync(require('./helpers/legacy-store.cjs').packageFile('theme', '03-rain-window'), 'utf8')));
     theme.manifest.name = 'OS import probe ' + Date.now();
     theme.manifest.id = 'os-import-probe-' + Date.now();
     const content = JSON.stringify(theme), id = 'import-' + crypto.createHash('sha256').update(content).digest('hex').slice(0,24);
@@ -37,7 +37,7 @@ async function finish(code) {
                 const state = () => win.webContents.executeJavaScript(`(() => ({count:document.querySelectorAll('[data-scene-id="${id}"]').length, selected:appStorage.getItem('setting_scene_theme'), enabled:appStorage.getItem('setting_scene_enabled'), active:sceneThemes.active}))()`);
                 const installerWindow = async (label = 'Установить') => {
                     for (let i=0; i<100; i++) {
-                        const candidate = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/theme-install/index.html'));
+                        const candidate = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().includes('/theme-install/index.html'));
                         if (candidate && await candidate.webContents.executeJavaScript(`document.getElementById('install')?.textContent === ${JSON.stringify(label)} && document.getElementById('name')?.textContent === ${JSON.stringify(theme.manifest.name)} && document.getElementById('preview')?.naturalWidth > 0`)) return candidate;
                         await pause();
                     }
@@ -75,8 +75,8 @@ async function finish(code) {
                 assert.equal(reopened.selected, initial.selected); assert.equal(reopened.enabled, initial.enabled); assert.equal(reopened.active, false);
                 app.emit('second-instance', {}, ['electron', '.', file], root);
                 installer = await installerWindow('Установлено');
-                const installedButton = await installer.webContents.executeJavaScript(`(()=>{const b=document.getElementById('install'),s=getComputedStyle(b);return {disabled:b.disabled,text:b.textContent,background:s.backgroundColor,border:s.borderColor};})()`);
-                assert.equal(installedButton.disabled,true); assert.equal(installedButton.background,'rgba(0, 0, 0, 0)'); assert.equal(installedButton.border,'rgb(99, 197, 138)');
+                const installedButton = await installer.webContents.executeJavaScript(`(()=>{const b=document.getElementById('install'),s=getComputedStyle(b);return {disabled:b.disabled,text:b.textContent,background:s.backgroundColor,border:s.borderColor,color:s.color};})()`);
+                assert.equal(installedButton.disabled,true); assert.equal(installedButton.background,'rgba(0, 0, 0, 0)'); assert.equal(installedButton.border,installedButton.color);assert.equal(await installer.webContents.executeJavaScript(`document.getElementById('install').classList.contains('installed')`),true);
                 installer.close(); await pause();
                 assert.equal((await state()).count, 1, 'closing a repeated preview preserves the installed theme');
                 await win.webContents.executeJavaScript(`(async()=>{const t=(await noctune.sceneThemes.list()).themes.find(t=>t.id==='${id}');await sceneThemes.activate(t);})()`);
@@ -84,8 +84,8 @@ async function finish(code) {
                 theme.manifest.version='1.1.0';await fs.writeFile(file,JSON.stringify(theme));
                 app.emit('second-instance', {}, ['electron', '.', file], root);
                 installer=await installerWindow('Обновить');
-                const updateButton=await installer.webContents.executeJavaScript(`(()=>{const b=document.getElementById('install'),s=getComputedStyle(b);return {disabled:b.disabled,background:s.backgroundColor,border:s.borderColor};})()`);
-                assert.equal(updateButton.disabled,false);assert.equal(updateButton.background,'rgba(0, 0, 0, 0)');assert.equal(updateButton.border,'rgb(228, 194, 96)');
+                const updateButton=await installer.webContents.executeJavaScript(`(()=>{const b=document.getElementById('install'),s=getComputedStyle(b);return {disabled:b.disabled,background:s.backgroundColor,border:s.borderColor,color:s.color};})()`);
+                assert.equal(updateButton.disabled,false);assert.equal(updateButton.background,'rgba(0, 0, 0, 0)');assert.equal(updateButton.border,updateButton.color);assert.equal(await installer.webContents.executeJavaScript(`document.getElementById('install').classList.contains('update')`),true);
                 await installer.webContents.executeJavaScript(`document.getElementById('install').click()`);
                 let updated=false;
                 for(let i=0;i<100;i++){

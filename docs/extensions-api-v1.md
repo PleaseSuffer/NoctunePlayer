@@ -753,9 +753,9 @@ LRC/SRT также `application/x-subrip`, VTT — `text/plain` или `text/vtt
 
 ## Официальные расширения
 
-[Noctune Chroma](../addons/official/noctune-chroma/README.md) — готовое расширение
+[Noctune Chroma](https://github.com/PleaseSuffer/NoctuneStore/tree/main/addons/official/noctune-chroma) — готовое расширение
 с временным акцентом, настройками и подписанным пакетом. Исходники официальных
-пакетов находятся в `addons/official/`, отдельно от учебных примеров.
+пакетов находятся в [NoctuneStore](https://github.com/PleaseSuffer/NoctuneStore/tree/main/addons/official), отдельно от учебных примеров NoctunePlayer.
 Отметка «Официальное расширение» определяется проверенной Ed25519-подписью
 и ключом издателя, встроенным в приложение, а не полем `author` manifest.
 Публичная идентичность Noctune опубликована в `addons/official/publisher.json`.

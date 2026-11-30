@@ -34,39 +34,19 @@ addons/previews/<id>/<version>/metadata.json
 
 ## Создание и публикация
 
-Нужны зависимости проекта, Electron и отдельно установленный FFmpeg.
-Запускайте команды из корня репозитория. Тема уже должна присутствовать
-в `addons/catalog/marketplace.json`, а её пакет — в `addons/distribution/`.
-В примере замените `my-theme` на ID темы, пути — на свои:
+Авторские исходники, подготовка роликов и публикация находятся в
+[NoctuneStore](https://github.com/PleaseSuffer/NoctuneStore).
+В NoctunePlayer остаются формат превью, загрузчик, проверка подписи,
+кэш и проверки воспроизведения. Старые ролики в `addons/previews/`
+сохраняются без изменений для выпущенных клиентов.
 
-```sh
-./node_modules/.bin/electron scripts/render-theme-preview.cjs my-theme /usr/bin/ffmpeg --audio /path/to/sample.mp3 --start 45 --draft
-```
+Подготовьте WebM и метаданные согласно формату выше. Ролик, метаданные
+и подписанный индекс публикуются вместе из рабочего каталога NoctuneStore.
+Опубликованный ролик не перезаписывается; для изменения нужна новая версия.
+Закрытый ключ хранится вне обоих репозиториев.
 
-Без `--audio` используется синтетический спектр. С аудиофайлом анализируется
-четырёхсекундный фрагмент: по умолчанию из середины, либо с позиции `--start`
-в секундах. Исходная музыка не изменяется и в ролик не попадает.
-
-Параметры генератора:
-
-- `--draft` — сохранить результат в `.development/preview-candidates/` для проверки.
-- `--width 640|960|1280` — выбрать ширину; по умолчанию 960, пропорции 16:9.
-- `--compare` — дополнительно сохранить MP4 и GIF для сравнения в `.development/`.
-
-После проверки повторите рендер без `--draft`: генератор создаст `preview.webm`
-и `metadata.json` в каталоге публикации. Уже существующий ролик не перезаписывается.
-Для изменения опубликованного превью нужна новая версия темы.
-
-Обновите индекс существующим ключом Noctune, хранящимся вне репозитория:
-
-```sh
-node scripts/publish-previews.cjs /secure/path/publisher.pem
-```
-
-Публикуйте ролик, метаданные и подписанный индекс вместе. Порядок публикации
-самой темы описан в [инструкции по публикации](extensions-publishing.md).
-В Windows вместо `./node_modules/.bin/electron` используйте
-`.\node_modules\electron\dist\electron.exe`.
+[Инструкция по публикации](https://github.com/PleaseSuffer/NoctuneStore/blob/main/docs/extensions-publishing.md).
+В NoctuneStore доступны `npm test`, `npm run verify` и `npm run verify:remote`.
 
 ## Проверки
 

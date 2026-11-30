@@ -46,10 +46,12 @@ themes/user/my-theme/
 }
 ```
 
-```powershell
-node scripts/pack-scene-theme.cjs themes/official/02-night-hill themes/packages/02-night-hill.noctheme
-node scripts/pack-scene-theme.cjs themes/official/03-rain-window themes/packages/03-rain-window.noctheme
-node scripts/pack-scene-theme.cjs themes/official/05-obsessed-over-camera themes/packages/05-obsessed-over-camera.noctheme
+Готовые темы и их исходники находятся в
+[NoctuneStore](https://github.com/PleaseSuffer/NoctuneStore/tree/main/themes/official).
+Собственную тему из примера выше можно упаковать локально:
+
+```sh
+node scripts/pack-scene-theme.cjs themes/user/my-theme themes/packages/my-theme.noctheme
 ```
 
 Все пути исходников относительны директории темы. Выход за её пределы, включая символьные ссылки, отклоняется. `width` и `height` задают логическую систему координат; слои должны совпадать по композиции и размеру. «Ночной холм» и «Дождь у окна» используют слои 1920×1080; старые темы с другим холстом продолжают масштабироваться в режиме cover. Превью рекомендуется 320×180 PNG. В списке недавних картинок сохраняются десять фонов; увеличение списка с шести до десяти не уменьшает плитки.

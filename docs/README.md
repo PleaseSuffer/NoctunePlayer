@@ -6,7 +6,7 @@
 | [Поиск по настройкам](settings-search.md) | Поведение поиска, синонимы и примеры запросов |
 | [API расширений v1](extensions-api-v1.md) | Manifest, разрешения, настройки, OAuth, ресурсы и упаковка аддонов |
 | [Разрешения расширений v1](extensions-permissions-v1.md) | Полный список действующих прав, владение объектами и ограничения |
-| [Публикация расширений](extensions-publishing.md) | Магазин, GitHub Releases, подписи и заявки в каталог сообщества |
+| [Публикация расширений](extensions-publishing.md) | NoctuneStore, подписи, локальные примеры и совместимость |
 | [API тем v2](themes-api-v2.md) | Актуальный контракт тем: поверхности, маски, спектр и параметры |
 | [API тем v1](themes-api-v1.md) | Контракт тем первого поколения |
 | [Анимированные превью магазина](theme-animated-previews.md) | Создание WebM, подписанный индекс, кэш и проверки |
@@ -14,7 +14,7 @@
 | [Условия использования](terms-of-service.md) | Условия использования приложения |
 
 Исходники примеров и декларации SDK доступны в репозитории:
-[официальные расширения](../addons/official/), [примеры расширений](../addons/examples/), [типы расширений](../addons/sdk.d.ts),
+[официальные расширения в NoctuneStore](https://github.com/PleaseSuffer/NoctuneStore/tree/main/addons/official), [примеры расширений](../addons/examples/), [типы расширений](../addons/sdk.d.ts),
 [темы](../themes/examples/api-v2/), [типы тем](../themes/sdk.d.ts).
 
 Локализация: [устройство и проверки](localization.md), [SDK расширений v2](extensions-api-v2.md).
