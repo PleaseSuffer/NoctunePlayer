@@ -9,12 +9,14 @@
     let catalog = null, busy = false, refreshing = false, loadError = '';
     let transfer = null, installedTarget = null;
     const settingsButton = byId('open-installed-settings');
-    settingsButton.addEventListener('click', async () => {
-        if (!installedTarget) return;
-        settingsButton.disabled = true;
-        try { await api.openSettings(installedTarget.id, installedTarget.kind); }
+    async function openSettings(target, control) {
+        control.disabled = true;
+        try { await api.openSettings(target.id, target.kind || 'extension'); }
         catch (error) { byId('status').textContent = error.message; }
-        finally { settingsButton.disabled = false; }
+        finally { control.disabled = false; }
+    }
+    settingsButton.addEventListener('click', () => {
+        if (installedTarget) return openSettings(installedTarget, settingsButton);
     });
     const byteFormats = ['byte', 'kilobyte', 'megabyte', 'gigabyte'].map((unit, index) => new Intl.NumberFormat(globalThis.noctuneI18n?.locale || 'ru', { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: index > 0 ? 1 : 0 }));
     function formatBytes(value) {
@@ -124,7 +126,8 @@
             control.replaceChildren(node('span', 'install-label', control.textContent));
             control.disabled = busy || !entry.compatible || !entry.published || ['installed','conflict'].includes(entry.state);
             const scope = entry.channel === 'community' ? t('addonStore.community','Пользовательские') : t('addonStore.official','Официальные');
-            const state = !entry.compatible ? (globalThis.noctuneI18n?.t("addonStore.app.checkYourNoctuneVersion", {}) ?? "Проверьте версию Noctune") : entry.state === 'installed' ? entry.enabled ? (globalThis.noctuneI18n?.t("addonStore.app.enabledInPlayer", {}) ?? "Включено в плеере") : (globalThis.noctuneI18n?.t("addonStore.app.canBeEnabledInSettings", {}) ?? "Можно включить в настройках") : entry.state === 'conflict' ? (globalThis.noctuneI18n?.t("addonStore.app.idBelongsToAnExtensionFromAnotherPublisher", {}) ?? "ID занят расширением другого издателя") : !entry.published ? (globalThis.noctuneI18n?.t("addonStore.app.preparingForPublication", {}) ?? "Готовится к публикации") : scope;
+            const hasSettings = entry.compatible && ['installed', 'update'].includes(entry.state);
+            const state = !entry.compatible ? (globalThis.noctuneI18n?.t("addonStore.app.checkYourNoctuneVersion", {}) ?? "Проверьте версию Noctune") : hasSettings ? t('addonStore.configure', 'Настроить') : entry.state === 'conflict' ? (globalThis.noctuneI18n?.t("addonStore.app.idBelongsToAnExtensionFromAnotherPublisher", {}) ?? "ID занят расширением другого издателя") : !entry.published ? (globalThis.noctuneI18n?.t("addonStore.app.preparingForPublication", {}) ?? "Готовится к публикации") : scope;
             const controls = node('div', 'card-controls'), removeSlot = node('span', 'remove-slot');
             controls.append(control);
             if (entry.removable) {
@@ -135,7 +138,14 @@
                 const trash = icon('trash-2'); trash.setAttribute('aria-hidden', 'true'); removeButton.append(trash);
                 removeButton.addEventListener('click', () => remove(entry)); removeSlot.append(removeButton);
             }
-            actions.append(node('span','card-state',state),controls);
+            const status = node(hasSettings ? 'button' : 'span', 'card-state' + (hasSettings ? ' settings-link' : ''), state);
+            if (hasSettings) {
+                status.type = 'button';
+                const arrow = icon('arrow-up-right'); arrow.setAttribute('aria-hidden', 'true'); status.append(arrow);
+                status.title = entry.kind === 'theme' ? t('ux.openThemeSettings', 'Открыть настройки темы') : t('ux.openAddonSettings', 'Открыть настройки расширения');
+                status.addEventListener('click', () => openSettings(entry, status));
+            }
+            actions.append(status, controls);
             control.addEventListener('click',() => install(entry));
             body.append(heading,node('p','card-description',entry.description),metadata,actions); card.append(body); list.append(card);
         }

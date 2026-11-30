@@ -1817,5 +1817,6 @@
   "ux.hotkeyConflict": "“{combo}” is already assigned to “{action}”. Reassign this shortcut?",
   "ux.reassignHotkey": "Reassign",
   "ux.chooseAnotherHotkey": "Choose another",
-  "ux.cancel": "Cancel"
+  "ux.cancel": "Cancel",
+  "addonStore.configure": "Configure"
 }

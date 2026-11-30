@@ -1817,5 +1817,6 @@
   "ux.hotkeyConflict": "«{combo}» уже используется для «{action}». Переназначить сочетание?",
   "ux.reassignHotkey": "Переназначить",
   "ux.chooseAnotherHotkey": "Выбрать другое",
-  "ux.cancel": "Отмена"
+  "ux.cancel": "Отмена",
+  "addonStore.configure": "Настроить"
 }

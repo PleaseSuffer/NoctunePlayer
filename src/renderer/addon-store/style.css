@@ -67,6 +67,10 @@ h1 { font-size: clamp(23px, 3vw, 32px); letter-spacing: -.7px; margin-bottom: 10
 .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .card-state { font-size: 11px; color: var(--muted); line-height: 1.5; }
 .card-actions > .card-state { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.card-actions .settings-link { display: inline-flex; justify-content: flex-start; gap: 4px; padding: 3px 0; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-family: inherit; font-weight: 400; text-align: start; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 35%, transparent); text-underline-offset: 3px; }
+.card-actions .settings-link:hover { color: var(--foreground); background: transparent; text-decoration-color: currentColor; }
+.card-actions .settings-link svg { width: 12px; height: 12px; flex-shrink: 0; }
+
 .card-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .card-controls .primary { width: 144px; height: 40px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
 .remove-slot { width: 36px; height: 40px; }
