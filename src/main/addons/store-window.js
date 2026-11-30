@@ -2,7 +2,7 @@ const path = require('node:path');
 const { normalizeAppearance } = require('../window-appearance');
 const { createAddonCatalog, REPOSITORY_URL, SUBMISSION_URL } = require('./catalog');
 
-function createAddonStoreWindow({ BrowserWindow, ipcMain, installer, store, directory, appVersion, icon, shell, onInstalled, marketplace, themeInstaller, onThemeInstalled, themeStore, removalWindow, removeExtension, onThemeRemoved, previewService, catalog = createAddonCatalog({ directory, appVersion, store }) }) {
+function createAddonStoreWindow({ BrowserWindow, ipcMain, installer, store, directory, appVersion, icon, shell, onInstalled, onOpenSettings, marketplace, themeInstaller, onThemeInstalled, themeStore, removalWindow, removeExtension, onThemeRemoved, previewService, catalog = createAddonCatalog({ directory, appVersion, store }) }) {
   let window = null, contents = null, installing = false, controller = null;
   let colors = normalizeAppearance();
   const previews = previewService || (directory ? require('./previews').createPreviews({ directory }) : null);
@@ -99,6 +99,14 @@ function createAddonStoreWindow({ BrowserWindow, ipcMain, installer, store, dire
         return { removed: true };
       });
     } finally { installing = false; }
+  });
+  ipcMain.handle('addon-store:open-settings', async (event, id, kind) => {
+    session(event);
+    if (!['theme','extension'].includes(kind) || typeof id !== 'string' || !/^[a-z0-9][a-z0-9.-]{0,127}$/.test(id)) throw new Error('Invalid settings target');
+    const installed = kind === 'theme' ? (await themeStore.list()).themes.some(theme => theme.packageId === id) : (await store.list()).some(addon => addon.id === id);
+    session(event);
+    if (!installed) throw new Error('Package is not installed');
+    return onOpenSettings?.({ id, kind });
   });
   ipcMain.handle('addon-store:open-link', (event, kind) => {
     session(event);

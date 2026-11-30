@@ -70,6 +70,7 @@
         miniPlayer.command('volume', state.volume);
     }, { passive: false });
     document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.target.closest('button') && ['Space', 'Enter', 'NumpadEnter'].includes(event.code)) return;
         if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
         const combo = ['ctrl', 'alt', 'shift', 'meta'].filter(key => event[key + 'Key']).concat(event.code).join('+');
         if (state.hotkeyCombos?.includes(combo)) {

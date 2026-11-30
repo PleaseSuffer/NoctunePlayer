@@ -237,6 +237,11 @@ contextBridge.exposeInMainWorld('noctune', {
     libraryFile: (id, hash, filename) => ipcRenderer.invoke('addons:library-file', id, hash, filename),
     list: () => ipcRenderer.invoke('addons:list'),
     openStore: appearance => ipcRenderer.invoke('addons:open-store', appearance),
+    onOpenSettings: callback => {
+      const listener = (_event, target) => callback(target);
+      ipcRenderer.on('addons:open-settings', listener);
+      return () => ipcRenderer.removeListener('addons:open-settings', listener);
+    },
     onChanged: callback => {
       const listener = () => callback();
       ipcRenderer.on('addons:changed', listener);

@@ -34,6 +34,7 @@
 ./node_modules/.bin/electron tests/native-file-audio-options-probe.cjs
 ./node_modules/.bin/electron tests/native-tag-editor-probe.cjs
 ./node_modules/.bin/electron tests/native-tag-editor-probe.cjs --english
+./node_modules/.bin/electron tests/native-player-focus-probe.cjs
 ./node_modules/.bin/electron tests/native-settings-behavior-probe.cjs
 ./node_modules/.bin/electron tests/native-settings-toc-probe.cjs
 ```
@@ -291,3 +292,5 @@ node_modules/.bin/electron tests/native-theme-switch-probe.cjs --ozone-platform=
 настройки и владение палитрой расширения. Временное подавление цветовых переходов
 снимается после применения палитры. Проверка не зависит от скорости компьютера;
 профилирование и сравнительные замеры остаются в `.development/`.
+
+`native-player-focus-probe.cjs` проверяет настоящие Tab/Shift+Tab, изоляцию скрытого большого и компактного плеера, перенос фокуса, громкость и активацию mute клавишей Space в обоих мини-плеерах. Поддерживает `--app-asar=...`.

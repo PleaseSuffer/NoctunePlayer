@@ -615,7 +615,8 @@
             transition: width 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
         }
 
-        .main-slider-zone:hover .main-slider-wrapper {
+        .main-slider-zone:not(.is-dismissed):is(:hover, :focus-within) .main-slider-wrapper,
+        .main-slider-zone.is-open .main-slider-wrapper {
             width: 70px;
             opacity: 1;
             margin-left: 5px;
@@ -626,6 +627,27 @@
             opacity: 1;
             margin-left: 4px;
         }
+
+        .speed-trigger { flex-shrink: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+        .main-slider-wrapper { visibility: hidden; }
+        .main-slider-zone:not(.is-dismissed):is(:hover, :focus-within) .main-slider-wrapper,
+        .main-slider-zone.is-open .main-slider-wrapper { visibility: visible; }
+        .speed-presets { position: absolute; bottom: 100%; right: 0; display: flex; gap: 0; padding: 3px; border: 1px solid color-mix(in srgb, var(--text-color) 10%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--text-color) 4%, var(--bg-color)); box-shadow: 0 3px 12px rgba(0,0,0,.12); visibility: hidden; opacity: 0; z-index: 10; }
+        .speed-presets button { flex: 1; min-width: 42px; padding: 7px 9px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+        .speed-presets button:hover { color: var(--text-color); background: color-mix(in srgb, var(--text-color) 4%, transparent); }
+        .speed-presets button[aria-pressed="true"] { color: var(--text-color); background: color-mix(in srgb, var(--text-color) 9%, transparent); }
+        .main-slider-zone:not(.is-dismissed):is(:hover, :focus-within) .speed-presets,
+        .main-slider-zone.is-open .speed-presets { visibility: visible; opacity: 1; }
+        .speed-control-disabled .speed-presets { display: none; }
+        .library-search { position: relative; flex: 1; min-width: 0; display: flex; }
+        .library-search #search-input { width: 100%; min-width: 0; padding-right: 34px !important; }
+        .library-search .clear-library-search { position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; padding: 4px; border: 0; background: transparent; color: var(--text-muted); opacity: .4; }
+        .library-search .clear-library-search:is(:hover, :focus-visible) { opacity: .8; background: transparent; }
+        .clear-library-search[hidden] { display: none; }
+        .clear-library-search svg { width: 14px; height: 14px; }
+        .hotkey-chip:focus-visible, .speed-presets button:focus-visible, .speed-trigger:focus-visible, .volume-container button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+        .speed-presets button:focus-visible { outline-offset: -2px; }
+        @media (prefers-reduced-motion: reduce) { .main-slider-wrapper { transition: none; } }
 
         .main-slider-label {
             width: 0;
@@ -783,6 +805,7 @@
         }
 
         .mini-volume-slider-wrapper {
+            visibility: hidden;
             width: 0;
             overflow: hidden;
             opacity: 0;
@@ -791,7 +814,9 @@
             transition: width 0.3s ease, opacity 0.2s ease, margin 0.3s ease;
         }
 
-        .mini-volume-zone:hover .mini-volume-slider-wrapper {
+        .mini-volume-zone:hover .mini-volume-slider-wrapper,
+        .mini-volume-zone:focus-within .mini-volume-slider-wrapper {
+            visibility: visible;
             width: 80px;
             opacity: 1;
             margin-left: 6px;
@@ -1525,9 +1550,11 @@
         .hotkey-label { font-size: 13px; font-weight: 600; }
         .hotkey-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .hotkey-chip {
-            font-family: 'Consolas', 'Courier New', monospace;
+            color: var(--text-color);
+            font-family: inherit;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 500;
+            line-height: 1.4;
             padding: 5px 12px;
             border-radius: 6px;
             background: rgba(128,128,128,0.12);
@@ -1537,12 +1564,22 @@
             white-space: nowrap;
             cursor: pointer;
         }
-        .hotkey-chip:hover { border-color: var(--accent-color); color: var(--accent-color); }
+        .hotkey-chip:hover { border-color: color-mix(in srgb, var(--text-color) 25%, var(--border-color)); background: var(--track-hover); }
         .hotkey-chip.listening {
-            border-color: var(--accent-color);
-            color: var(--accent-color);
-            background: rgba(128,128,128,0.05);
+            border-color: color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
+            color: var(--text-muted);
+            background: color-mix(in srgb, var(--accent-color) 5%, transparent);
         }
+        .hotkey-conflict { padding: 12px; margin: 8px 0 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--track-hover); }
+        .hotkey-conflict p { margin: 0 0 12px; font: inherit; font-size: 12px; font-weight: 400; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
+        .hotkey-conflict-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .hotkey-conflict .btn { display: inline-flex; flex: 0 1 auto; min-height: 30px; margin: 0; padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-color); font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.4; }
+        .hotkey-conflict .btn:first-child { background: color-mix(in srgb, var(--accent-color) 8%, transparent); color: var(--accent-fg); border-color: color-mix(in srgb, var(--accent-color) 22%, var(--border-color)); }
+        .hotkey-conflict .btn:last-child { border-color: transparent; color: var(--text-muted); }
+        .hotkey-conflict .btn:hover { background: var(--track-hover); opacity: 1; }
+        .hotkey-conflict .btn { gap: 6px; }
+        .hotkey-conflict .btn svg { width: 14px; height: 14px; flex-shrink: 0; stroke-width: 1.7; }
+        .hotkey-conflict .btn:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
 
         /* Playlist Editor */
         .pl-editor-list {

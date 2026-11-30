@@ -60,17 +60,6 @@
             "Акустика": [0, 2, 1, 2, 3, 1, 2, 3, 2, 3, 2, 1, 0]
         };
 
-        btnMinimize.addEventListener('click', () => {
-            mainPlayer.classList.add('minimized');
-            miniPlayer.classList.add('active');
-            triggerMiniMarquee();
-        });
-
-        btnExpand.addEventListener('click', () => {
-            mainPlayer.classList.remove('minimized');
-            miniPlayer.classList.remove('active');
-        });
-
         function resizeCanvasToDisplaySize(canvasElem) {
             const rect = canvasElem.getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;

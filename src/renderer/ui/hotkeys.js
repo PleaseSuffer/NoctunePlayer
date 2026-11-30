@@ -121,6 +121,7 @@
         };
 
         window.handlePlayerHotkey = (e) => {
+            if (e.defaultPrevented || e.target?.closest?.('button') && ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) return;
             if (window._hotkeyCaptureActive) return; // идёт запись нового бинда в настройках
             if (isHotkeyBlockedTarget(e.target)) return;
             const combo = normalizeKeyCombo(e);

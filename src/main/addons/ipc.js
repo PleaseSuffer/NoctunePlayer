@@ -16,6 +16,12 @@ function registerAddonIpc({ ipcMain, BrowserWindow, dialog, getWindow, directory
   }, onThemeInstalled: theme => {
     const window = getWindow();
     if (window && !window.isDestroyed()) window.webContents.send('scene-themes:imported',{theme});
+  }, onOpenSettings: target => {
+    const window = getWindow();
+    if (!window || window.isDestroyed()) throw new Error('Player unavailable');
+    if (window.isMinimized()) window.restore();
+    window.show(); window.focus();
+    window.webContents.send('addons:open-settings', target);
   }, onInstalled: () => {
     const window = getWindow();
     if (window && !window.isDestroyed()) window.webContents.send('addons:changed');

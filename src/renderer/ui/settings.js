@@ -1080,7 +1080,8 @@
             const speedSlider = document.getElementById('setting-playback-speed');
             const speedLabel = document.getElementById('setting-playback-speed-label');
             function applyPlaybackSpeed(v) {
-                const label = v.toFixed(1) + '×';
+                const label = Number(v.toFixed(2)) + '×';
+                document.querySelectorAll('[data-speed]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === v)));
                 speedSlider.value = v;
                 speedLabel.textContent = label;
                 const mainSlider = document.getElementById('main-speed-slider');
@@ -1095,6 +1096,10 @@
                 if (typeof pushDiscordActivity === 'function') pushDiscordActivity();
             }
 
+            document.querySelectorAll('[data-speed]').forEach(button => button.addEventListener('click', () => {
+                if (!document.getElementById('speed-zone').classList.contains('speed-control-disabled')) applyPlaybackSpeed(Number(button.dataset.speed));
+            }));
+            speedSlider.step = '0.05';
             speedSlider.addEventListener('input', () => applyPlaybackSpeed(parseFloat(speedSlider.value)));
             [speedSlider, document.getElementById('main-speed-slider')].forEach(slider => {
                 slider.title = (globalThis.noctuneI18n?.t("ui.settings.playbackSpeedRightClickToResetTo10", {}) ?? "Скорость воспроизведения. ПКМ — сбросить до 1.0×");
@@ -2771,7 +2776,7 @@
                 [...HOTKEY_DEFS, ...(window.addonContributions?.hotkeys() || [])].forEach(def => {
                     const row = document.createElement('div');
                     row.className = 'hotkey-row';
-                    row.innerHTML = ("\n                        <span class=\"hotkey-label\"></span>\n                        <div class=\"hotkey-controls\">\n                            <span class=\"hotkey-chip\" data-action=\"" + (def.id) + "\" title=\"" + (globalThis.noctuneI18n?.legacyHtml("ui.settings.clickToChange", {p0: (def.id), p1: (formatComboForDisplay(window.hotkeyBindings[def.id]))}) ?? "Нажмите, чтобы изменить".replace(/\{p(\d+)\}/g, (_, i) => Object.values({p0: (def.id), p1: (formatComboForDisplay(window.hotkeyBindings[def.id]))})[i])) + "\">" + (formatComboForDisplay(window.hotkeyBindings[def.id])) + "</span>\n                        </div>");
+                    row.innerHTML = ("\n                        <span class=\"hotkey-label\"></span>\n                        <div class=\"hotkey-controls\">\n                            <button type=\"button\" class=\"hotkey-chip\" data-action=\"" + (def.id) + "\" title=\"" + (globalThis.noctuneI18n?.legacyHtml("ui.settings.clickToChange", {p0: (def.id), p1: (formatComboForDisplay(window.hotkeyBindings[def.id]))}) ?? "Нажмите, чтобы изменить".replace(/\{p(\d+)\}/g, (_, i) => Object.values({p0: (def.id), p1: (formatComboForDisplay(window.hotkeyBindings[def.id]))})[i])) + "\">" + (formatComboForDisplay(window.hotkeyBindings[def.id])) + "</button>\n                        </div>");
                     row.querySelector('.hotkey-label').textContent = def.label;
                     hotkeysListEl.appendChild(row);
                 });
@@ -2784,9 +2789,14 @@
                 appStorage.setItem('setting_hotkeys', JSON.stringify(window.hotkeyBindings));
             }
 
+            let cancelHotkeyCapture = null;
+            document.addEventListener('settings-closed', () => cancelHotkeyCapture?.());
+            document.addEventListener('settings-panel-changed', () => cancelHotkeyCapture?.());
             function startListeningForHotkey(actionId) {
+                cancelHotkeyCapture?.();
                 const chip = hotkeysListEl.querySelector(`.hotkey-chip[data-action="${actionId}"]`);
                 if (!chip) return;
+                cancelHotkeyCapture = () => { cleanup(); renderHotkeysList(); };
                 window._hotkeyCaptureActive = true;
                 chip.textContent = (globalThis.noctuneI18n?.t("ui.settings.pressAKey", {}) ?? "Нажмите клавишу…");
                 chip.classList.add('listening');
@@ -2802,25 +2812,56 @@
                     const conflictId = Object.keys(window.hotkeyBindings).find(
                         k => k !== actionId && window.hotkeyBindings[k] === combo
                     );
-                    window.hotkeyBindings[actionId] = combo;
                     if (conflictId) {
-                        delete window.hotkeyBindings[conflictId];
-                        const conflictLabel = HOTKEY_DEFS.find(d => d.id === conflictId)?.label || conflictId;
-                        showNotification((globalThis.noctuneI18n?.t("ui.settings.wasRemovedFromAction", {p0: (formatComboForDisplay(combo)), p1: (conflictLabel)}) ?? "«{p0}» было снято с действия «{p1}»".replace(/\{(p\d+)\}/g, (_, k) => ({p0: (formatComboForDisplay(combo)), p1: (conflictLabel)})[k] ?? "{"+k+"}")), 'info');
+                        cleanup();
+                        window._hotkeyCaptureActive = true;
+                        chip.textContent = formatComboForDisplay(combo);
+                        chip.classList.remove('listening');
+                        const definitions = [...HOTKEY_DEFS, ...(window.addonContributions?.hotkeys() || [])];
+                        const conflictLabel = definitions.find(def => def.id === conflictId)?.label || conflictId;
+                        const conflict = document.createElement('div');
+                        conflict.className = 'hotkey-conflict'; conflict.setAttribute('role', 'group');
+                        const message = document.createElement('p'); message.id = 'hotkey-conflict-message';
+                        message.textContent = noctuneI18n.t('ux.hotkeyConflict', { combo: formatComboForDisplay(combo), action: conflictLabel });
+                        conflict.setAttribute('aria-labelledby', message.id); conflict.append(message);
+                        const actions = document.createElement('div'); actions.className = 'hotkey-conflict-actions'; conflict.append(actions);
+                        const action = (key, callback) => {
+                            const button = document.createElement('button'); button.type = 'button'; button.className = 'btn';
+                            const icon = document.createElement('i'); icon.dataset.lucide = { 'ux.reassignHotkey': 'arrow-right-left', 'ux.chooseAnotherHotkey': 'keyboard', 'ux.cancel': 'x' }[key];
+                            icon.setAttribute('aria-hidden', 'true');
+                            const label = document.createElement('span'); label.textContent = noctuneI18n.t(key);
+                            button.append(icon, label); button.addEventListener('click', callback); actions.append(button); return button;
+                        };
+                        const finish = () => { cancelHotkeyCapture = null; window._hotkeyCaptureActive = false; renderHotkeysList(); hotkeysListEl.querySelector(`[data-action="${actionId}"]`)?.focus(); };
+                        action('ux.reassignHotkey', () => {
+                            window.hotkeyBindings[actionId] = combo;
+                            if (window.hotkeyBindings[conflictId] === combo) window.hotkeyBindings[conflictId] = null;
+                            saveHotkeyBindings(); finish();
+                        });
+                        const retry = action('ux.chooseAnotherHotkey', () => { finish(); startListeningForHotkey(actionId); });
+                        action('ux.cancel', finish);
+                        conflict.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(); } });
+                        chip.closest('.hotkey-row').after(conflict);
+                        globalThis.lucide?.createIcons({ root: conflict });
+                        cancelHotkeyCapture = finish; retry.focus();
+                        return;
                     }
+                    window.hotkeyBindings[actionId] = combo;
                     saveHotkeyBindings();
                     cleanup();
                     renderHotkeysList();
                 };
                 function cleanup() {
+                    cancelHotkeyCapture = null;
                     window._hotkeyCaptureActive = false;
                     document.removeEventListener('keydown', captureHandler, true);
                 }
                 document.addEventListener('keydown', captureHandler, true);
             }
 
-            document.addEventListener('addon-contributions-changed', renderHotkeysList);
+            document.addEventListener('addon-contributions-changed', () => { cancelHotkeyCapture?.(); renderHotkeysList(); });
             document.getElementById('btn-reset-hotkeys').addEventListener('click', () => {
+                cancelHotkeyCapture?.();
                 window.hotkeyBindings = Object.assign({}, DEFAULT_HOTKEYS);
                 saveHotkeyBindings();
                 renderHotkeysList();

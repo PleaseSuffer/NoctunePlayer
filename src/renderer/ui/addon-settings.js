@@ -8,6 +8,15 @@
     window.addonSettingsControls = { dropdown };
     const hasPanel = addon => !!addon.ui?.integrations && (addon.grants || AddonPermissions.expand(addon.permissions)).includes('ui.integrations');
     let addons = [], busy = false, reloadSequence = 0;
+    api.onOpenSettings?.(async target => {
+        if (target.kind !== 'extension') return;
+        try {
+            await reload();
+            const card = [...list.children, ...integrations.children].find(item => item.dataset.addonId === target.id);
+            window.openSettingsPanel(card?.closest('.settings-panel')?.id || 'panel-addons');
+            if (card) { card.tabIndex = -1; card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+        } catch (error) { status.textContent = error.message; }
+    });
     const updates = new Map();
     const dynamicControls = new Set();
     async function sourceOptions(field, value) {

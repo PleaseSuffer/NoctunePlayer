@@ -1,5 +1,13 @@
         const searchInput = document.getElementById('search-input');
+        const clearLibrarySearch = document.getElementById('clear-library-search');
+        clearLibrarySearch.hidden = searchInput.value.length === 0;
+        clearLibrarySearch.addEventListener('click', () => {
+            searchInput.value = '';
+            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            searchInput.focus();
+        });
         searchInput.addEventListener('input', (e) => {
+            clearLibrarySearch.hidden = searchInput.value.length === 0;
             const searchTerm = e.target.value.toLowerCase();
             const playlistItems = playlistElem.querySelectorAll('li');
 

@@ -7,7 +7,15 @@
     const t = (key, fallback, args) => globalThis.noctuneI18n?.t(key, args) ?? fallback;
     let section = query.get('section') === 'themes' ? 'theme' : 'extension', channel = 'official';
     let catalog = null, busy = false, refreshing = false, loadError = '';
-    let transfer = null;
+    let transfer = null, installedTarget = null;
+    const settingsButton = byId('open-installed-settings');
+    settingsButton.addEventListener('click', async () => {
+        if (!installedTarget) return;
+        settingsButton.disabled = true;
+        try { await api.openSettings(installedTarget.id, installedTarget.kind); }
+        catch (error) { byId('status').textContent = error.message; }
+        finally { settingsButton.disabled = false; }
+    });
     const byteFormats = ['byte', 'kilobyte', 'megabyte', 'gigabyte'].map((unit, index) => new Intl.NumberFormat(globalThis.noctuneI18n?.locale || 'ru', { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: index > 0 ? 1 : 0 }));
     function formatBytes(value) {
         const size = Math.max(0, Number(value) || 0);
@@ -165,6 +173,11 @@
         try {
             const result = await api.install(entry.id,entry.kind || 'extension',entry.channel || 'official');
             transfer = null; byId('transfer').hidden = true;
+            if (result.installed) {
+                installedTarget = { id: entry.id, kind: entry.kind || 'extension' };
+                settingsButton.textContent = entry.kind === 'theme' ? t('ux.openThemeSettings', 'Открыть настройки темы') : t('ux.openAddonSettings', 'Открыть настройки расширения');
+                settingsButton.hidden = false;
+            }
             byId('status').textContent = result.installed ? entry.kind === 'theme' ? t('marketplace.themeInstalled','Тема установлена. Выберите её в настройках оформления.') : (globalThis.noctuneI18n?.t("addonStore.app.extensionInstalledEnableItInPlayerSettings", {}) ?? "Расширение установлено. Включите его в настройках плеера.") : (globalThis.noctuneI18n?.t("addonStore.app.installationCanceled", {}) ?? "Установка отменена");
             await load();
         } catch (error) { byId('status').textContent = error.message || (globalThis.noctuneI18n?.t("extensions.installer.couldNotInstallExtension", {}) ?? "Не удалось установить расширение"); }
@@ -176,6 +189,7 @@
         try {
             const result = await api.remove(entry.id, entry.kind || 'extension', entry.channel || 'official');
             if (result.removed) {
+                if (installedTarget?.id === entry.id && installedTarget.kind === (entry.kind || 'extension')) { installedTarget = null; settingsButton.hidden = true; }
                 byId('status').textContent = t('addonStore.packageRemoved', 'Пакет удалён');
                 await load();
             }
@@ -183,7 +197,10 @@
         finally { busy = false; render(); }
     }
     for (const kind of ['repository','documentation','submission']) byId(kind).addEventListener('click',() => api.openLink(kind).catch(error => { byId('status').textContent = error.message; }));
-    byId('search').addEventListener('input',render);
+    const search = byId('search'), clearSearch = byId('clear-search');
+    search.addEventListener('input', () => { clearSearch.hidden = search.value.length === 0; render(); });
+    clearSearch.addEventListener('click', () => { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); search.focus(); });
+    clearSearch.hidden = search.value.length === 0;
     byId('animated-previews').checked = window.storePreviews.enabled;
     byId('animated-previews').addEventListener('change',event => window.storePreviews.setEnabled(event.target.checked));
     const cacheSizeFormat = new Intl.NumberFormat(globalThis.noctuneI18n?.locale || 'ru', { minimumFractionDigits:1, maximumFractionDigits:1 });

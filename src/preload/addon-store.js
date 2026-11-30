@@ -34,5 +34,6 @@ contextBridge.exposeInMainWorld('addonStore', {
         try { return await ipcRenderer.invoke('addon-store:remove', id, kind, channel); }
         catch (error) { throw new Error(String(error.message).replace(/^Error invoking remote method 'addon-store:remove': (?:Error: )?/, '')); }
     },
+    openSettings: (id, kind) => ipcRenderer.invoke('addon-store:open-settings', id, kind),
     openLink: kind => ipcRenderer.invoke('addon-store:open-link', kind),
 });

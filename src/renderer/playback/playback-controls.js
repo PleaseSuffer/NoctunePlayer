@@ -114,6 +114,40 @@
             }
         }
 
+        document.getElementById('main-volume-btn').addEventListener('click', toggleMute);
+        document.getElementById('mini-volume-btn').addEventListener('click', toggleMute);
+        for (const id of ['speed-zone', 'volume-zone']) {
+            const zone = document.getElementById(id), trigger = zone.querySelector('button');
+            const close = () => { zone.classList.remove('is-open'); zone.classList.add('is-dismissed'); trigger.setAttribute('aria-expanded', 'false'); };
+            zone.addEventListener('pointerenter', () => { zone.classList.remove('is-dismissed'); trigger.setAttribute('aria-expanded', 'true'); });
+            zone.addEventListener('pointerleave', () => { if (!zone.matches(':focus-within') && !zone.classList.contains('is-open')) trigger.setAttribute('aria-expanded', 'false'); });
+            trigger.addEventListener('click', () => {
+                if (id === 'volume-zone') {
+                    zone.classList.remove('is-dismissed');
+                    trigger.setAttribute('aria-expanded', 'true');
+                    return;
+                }
+                if (zone.classList.contains('speed-control-disabled')) return;
+                const open = zone.classList.toggle('is-open');
+                zone.classList.toggle('is-dismissed', !open);
+                trigger.setAttribute('aria-expanded', String(open));
+            });
+            zone.addEventListener('focusin', event => { if (!zone.contains(event.relatedTarget)) zone.classList.remove('is-dismissed'); trigger.setAttribute('aria-expanded', String(!zone.classList.contains('is-dismissed'))); });
+            zone.addEventListener('focusout', event => { if (!zone.contains(event.relatedTarget)) close(); });
+            zone.addEventListener('keydown', event => {
+                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); trigger.focus(); close(); }
+            });
+            document.addEventListener('pointerdown', event => { if (!zone.contains(event.target)) close(); });
+            if (id === 'speed-zone') {
+                const syncDisabled = () => {
+                    const disabled = zone.classList.contains('speed-control-disabled');
+                    zone.querySelectorAll('button, input').forEach(control => { control.disabled = disabled; });
+                    if (disabled && zone.classList.contains('is-open')) close();
+                };
+                new MutationObserver(syncDisabled).observe(zone, { attributes: true, attributeFilter: ['class'] });
+                syncDisabled();
+            }
+        }
         btnShuffle.addEventListener('click', toggleShuffle);
         miniBtnShuffle.addEventListener('click', toggleShuffle);
         btnRepeat.addEventListener('click', toggleRepeat);

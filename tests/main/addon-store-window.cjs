@@ -9,9 +9,10 @@ const { createAddonStoreWindow } = require('../../src/main/addons/store-window')
         async loadFile(file,options){this.file=file;this.query=options.query;}
         destroy(){this.destroyed=true;this.emit('closed');}
     }
+    const settingsTargets = [];
     let downloadOptions;
     let complete, prepare = async id => {assert.equal(id,'test-addon');return {ticket:'ticket'};};
-    const shop = createAddonStoreWindow({BrowserWindow:Window,ipcMain:{handle:(id,callback)=>handlers.set(id,callback)},store:{discard:ticket=>discarded.push(ticket)},installer:{open:()=>new Promise(resolve=>{complete=resolve;})},catalog:{list:async refresh=>({refresh}),prepare:(id,options)=>prepare(id,options)},shell:{openExternal:url=>links.push(url)},onInstalled:result=>notifications.push(result)});
+    const shop = createAddonStoreWindow({BrowserWindow:Window,ipcMain:{handle:(id,callback)=>handlers.set(id,callback)},store:{discard:ticket=>discarded.push(ticket),list:async()=>[{id:'test-addon'}]},themeStore:{list:async()=>({themes:[{packageId:'test-theme'}]})},onOpenSettings:target=>settingsTargets.push(target),installer:{open:()=>new Promise(resolve=>{complete=resolve;})},catalog:{list:async refresh=>({refresh}),prepare:(id,options)=>prepare(id,options)},shell:{openExternal:url=>links.push(url)},onInstalled:result=>notifications.push(result)});
     await shop.open({theme:'light',accent:'invalid'});
     let window=windows[0]; const event=()=>({sender:window.webContents,senderFrame:window.webContents.mainFrame});
     assert.equal(window.options.webPreferences.sandbox,true);assert.equal(window.options.webPreferences.nodeIntegration,false);assert.equal(window.options.webPreferences.contextIsolation,true);
@@ -27,6 +28,12 @@ const { createAddonStoreWindow } = require('../../src/main/addons/store-window')
     assert.throws(()=>handlers.get('addon-store:open-link')(event(),'https://evil.example'),/Неизвестная/);
     assert.throws(()=>handlers.get('addon-store:open-link')(event(),'constructor'),/Неизвестная/);
     handlers.get('addon-store:open-link')(event(),'documentation');assert(links[0].endsWith('/docs/extensions-publishing.md'));
+    await handlers.get('addon-store:open-settings')(event(),'test-addon','extension');
+    await handlers.get('addon-store:open-settings')(event(),'test-theme','theme');
+    assert.deepEqual(settingsTargets,[{id:'test-addon',kind:'extension'},{id:'test-theme',kind:'theme'}]);
+    await assert.rejects(handlers.get('addon-store:open-settings')(event(),'missing','extension'),/not installed/);
+    await assert.rejects(handlers.get('addon-store:open-settings')(event(),'../test-addon','extension'),/Invalid/);
+    await assert.rejects(handlers.get('addon-store:open-settings')(event(),'test-addon','other'),/Invalid/);
     prepare=async(id,options)=>{options.onProgress({received:25,total:100});options.onProgress({phase:'verifying',received:100,total:100});return {ticket:'ticket'};};
     let task=handlers.get('addon-store:install')(event(),'test-addon');await new Promise(resolve=>setImmediate(resolve));
     await assert.rejects(handlers.get('addon-store:install')(event(),'test-addon'),/уже выполняется/);

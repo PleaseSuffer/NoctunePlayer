@@ -1810,5 +1810,12 @@
   "settings.search.empty": "Ничего не найдено",
   "settings.search.emptyHint": "Попробуйте другое название или выберите другой раздел.",
   "settings.search.results": "Совпадений в разделе: {count} · Всего: {total}",
-  "settings.search.layout": "Результаты для «{query}» (другая раскладка)"
+  "settings.search.layout": "Результаты для «{query}» (другая раскладка)",
+  "ux.clearSearch": "Очистить поиск",
+  "ux.openThemeSettings": "Открыть настройки темы",
+  "ux.openAddonSettings": "Открыть настройки расширения",
+  "ux.hotkeyConflict": "«{combo}» уже используется для «{action}». Переназначить сочетание?",
+  "ux.reassignHotkey": "Переназначить",
+  "ux.chooseAnotherHotkey": "Выбрать другое",
+  "ux.cancel": "Отмена"
 }

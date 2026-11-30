@@ -45,8 +45,8 @@
             </div>
 
             <div style="display:flex;gap:4px;align-items:center;margin-bottom:4px;">
-                <input type="text" id="search-input" placeholder="Поиск в текущем списке..." 
-                    style="flex:1;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--container-bg);color:var(--text-color);box-sizing:border-box;outline:none;font-size:13px;" data-i18n-placeholder="player.interface.searchTheCurrentList">
+                <div class="library-search"><input type="text" id="search-input" placeholder="Поиск в текущем списке..."
+                    style="flex:1;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--container-bg);color:var(--text-color);box-sizing:border-box;outline:none;font-size:13px;" data-i18n-placeholder="player.interface.searchTheCurrentList"><button type="button" id="clear-library-search" class="btn-icon-only clear-library-search" hidden aria-label="Очистить поиск" data-i18n-aria-label="ux.clearSearch"><i data-lucide="x" aria-hidden="true"></i></button></div>
                 <button class="btn-icon-only" id="btn-add-files" title="Добавить файлы" style="display:none;width:32px;height:32px;flex-shrink:0;" data-i18n-title="player.interface.addFiles">
                     <i data-lucide="file-plus" style="width:15px;height:15px;"></i>
                 </button>
@@ -117,22 +117,20 @@
 
                     <div class="volume-container">
                         <div class="main-slider-zone" id="speed-zone">
-                            <button class="control-btn" style="pointer-events:none;">
-                                <i data-lucide="circle-gauge" style="width:18px;height:18px;"></i>
-                            </button>
-                            <div class="main-slider-wrapper">
-                                <input type="range" id="main-speed-slider" min="0.5" max="2" step="0.1" value="1"
+                            <button type="button" class="control-btn speed-trigger" id="main-speed-button" aria-label="Скорость воспроизведения" data-i18n-aria-label="player.interface.playbackSpeed" aria-expanded="false" aria-controls="main-speed-controls main-speed-presets"><span id="main-speed-label">1×</span></button>
+                            <div class="main-slider-wrapper" id="main-speed-controls">
+                                <input type="range" id="main-speed-slider" aria-label="Скорость воспроизведения" data-i18n-aria-label="player.interface.playbackSpeed" min="0.5" max="2" step="0.05" value="1"
                                     style="width:70px;accent-color:var(--accent-color);cursor:pointer;" title="Скорость воспроизведения" data-i18n-title="player.interface.playbackSpeed">
                             </div>
-                            <span class="main-slider-label" id="main-speed-label">1×</span>
+                            <div class="speed-presets" id="main-speed-presets" role="group" aria-label="Скорость воспроизведения" data-i18n-aria-label="player.interface.playbackSpeed"><button type="button" data-speed="0.75">0.75×</button><button type="button" data-speed="1">1×</button><button type="button" data-speed="1.25">1.25×</button><button type="button" data-speed="1.5">1.5×</button><button type="button" data-speed="2">2×</button></div>
                         </div>
                         <div class="volume-speed-divider"></div>
                         <div class="main-slider-zone" id="volume-zone">
-                            <button class="control-btn" id="main-volume-btn" onclick="toggleMute()">
+                            <button class="control-btn" id="main-volume-btn" type="button" aria-label="Выключить звук" data-i18n-aria-label="player.interface.mute" aria-pressed="false" aria-expanded="false" aria-controls="main-volume-controls">
                                 <i data-lucide="volume-2" id="main-volume-icon" style="width:18px;height:18px;"></i>
                             </button>
-                            <div class="main-slider-wrapper">
-                                <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.01" value="0.8"
+                            <div class="main-slider-wrapper" id="main-volume-controls">
+                                <input type="range" class="volume-slider" id="volume-slider" aria-label="Громкость" data-i18n-aria-label="playback.volume.label" min="0" max="1" step="0.01" value="0.8"
                                     style="width:70px;">
                             </div>
                         </div>
@@ -142,7 +140,7 @@
         </div>
     </div>
 
-    <div class="mini-player-bar" id="mini-player">
+    <div class="mini-player-bar" id="mini-player" inert aria-hidden="true">
         <div class="mini-track-info" id="mini-track-wrapper">
             <div class="marquee-container" id="mini-marquee-container">
                 <div class="marquee-content" id="mini-track-title" data-i18n="player.interface.noMusicSelected">Музыка не выбрана</div>
@@ -161,9 +159,9 @@
             <button class="mini-btn" id="mini-btn-repeat" title="Повторять этот трек" data-i18n-title="playback.repeat.track"><i data-lucide="repeat-1"></i></button>
             
             <div class="mini-volume-zone">
-                <button class="mini-btn" style="cursor: pointer;"><i data-lucide="volume-2" id="mini-volume-icon"></i></button>
-                <div class="mini-volume-slider-wrapper">
-                    <input type="range" class="mini-volume-slider" id="mini-volume-slider" min="0" max="1" step="0.01" value="0.8">
+                <button class="mini-btn" id="mini-volume-btn" type="button" aria-label="Выключить звук" data-i18n-aria-label="player.interface.mute" aria-pressed="false" aria-controls="mini-volume-controls"><i data-lucide="volume-2" id="mini-volume-icon"></i></button>
+                <div class="mini-volume-slider-wrapper" id="mini-volume-controls">
+                    <input type="range" class="mini-volume-slider" id="mini-volume-slider" aria-label="Громкость" data-i18n-aria-label="playback.volume.label" min="0" max="1" step="0.01" value="0.8">
                 </div>
             </div>
 
@@ -2747,6 +2745,7 @@
     <script src="core/effects-performance.js"></script>
     <script src="core/appearance-updates.js"></script>
     <script src="ui/notifications.js"></script>
+    <script src="ui/player-view.js"></script>
     <script src="effects/background-fx.js"></script>
     <script src="effects/image-audio-response.js"></script>
     <script src="effects/image-effects.js"></script>

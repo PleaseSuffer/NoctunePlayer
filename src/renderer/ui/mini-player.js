@@ -38,7 +38,7 @@
     api.onCommand(async command => {
         try {
             if (command.action === 'expand') {
-                mainPlayer.classList.remove('minimized'); miniPlayer.classList.remove('active');
+                window.playerView.setCompact(false);
             }
             else if (command.action === 'playpause') togglePlayback();
             else if (command.action === 'pause') { if (isPlaying) togglePlayback(); }
@@ -51,16 +51,16 @@
             else if (command.action === 'seek') window.seekPlaybackPercent(command.value * 100);
             else if (command.action === 'hotkey') window.handlePlayerHotkey?.({ ...command.value, preventDefault() {} });
             else if (command.action === 'lyrics') {
-                mainPlayer.classList.remove('minimized'); miniPlayer.classList.remove('active');
+                window.playerView.setCompact(false);
                 document.getElementById('btn-lyrics')?.click();
             }
             else if (command.action === 'queue') {
-                mainPlayer.classList.remove('minimized'); miniPlayer.classList.remove('active');
+                window.playerView.setCompact(false);
                 const button = document.getElementById('btn-queue');
                 if (button?.getAttribute('aria-expanded') !== 'true') button?.click();
             }
             else if (command.action === 'settings') {
-                mainPlayer.classList.remove('minimized'); miniPlayer.classList.remove('active');
+                window.playerView.setCompact(false);
                 document.getElementById('settings-fab').click();
                 document.querySelector('[data-panel="panel-player"]').click();
                 document.getElementById('mini-player-settings-title').scrollIntoView({ block: 'start' });

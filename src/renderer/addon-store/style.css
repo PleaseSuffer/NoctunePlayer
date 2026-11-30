@@ -34,6 +34,11 @@ h1 { font-size: clamp(23px, 3vw, 32px); letter-spacing: -.7px; margin-bottom: 10
 .search:focus-within { border-color: var(--accent); }
 .search input { border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 13px; min-width: 0; width: 100%; padding: 12px 0; outline: none; }
 .search input::placeholder { color: var(--muted); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search .clear-search { flex: 0 0 26px; width: 26px; height: 26px; padding: 4px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); opacity: .4; }
+.search .clear-search:is(:hover, :focus-visible) { opacity: .8; background: transparent; }
+.search .clear-search svg { width: 14px; height: 14px; }
+#open-installed-settings { padding: 7px 10px; font-size: 12px; flex-shrink: 0; }
 .catalog-source { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 18px; }
 .refresh-button { width: 46px; height: 46px; padding: 0; flex-shrink: 0; border-radius: 9px; }
 .refresh-button span { display: none; }

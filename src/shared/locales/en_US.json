@@ -1810,5 +1810,12 @@
   "settings.search.empty": "No settings found",
   "settings.search.emptyHint": "Try another name or choose a different section.",
   "settings.search.results": "Matches in this section: {count} · Total: {total}",
-  "settings.search.layout": "Results for “{query}” (different keyboard layout)"
+  "settings.search.layout": "Results for “{query}” (different keyboard layout)",
+  "ux.clearSearch": "Clear search",
+  "ux.openThemeSettings": "Open theme settings",
+  "ux.openAddonSettings": "Open extension settings",
+  "ux.hotkeyConflict": "“{combo}” is already assigned to “{action}”. Reassign this shortcut?",
+  "ux.reassignHotkey": "Reassign",
+  "ux.chooseAnotherHotkey": "Choose another",
+  "ux.cancel": "Cancel"
 }

@@ -1202,6 +1202,14 @@
         }
 
         function updateVolumeIcons(val) {
+            for (const id of ['main-volume-btn', 'mini-volume-btn']) {
+                const muteButton = document.getElementById(id);
+                if (!muteButton) continue;
+                const key = isMuted || val <= 0 ? 'integrations.lyrics.unmute' : 'player.interface.mute';
+                muteButton.setAttribute('aria-label', globalThis.noctuneI18n?.t(key) || (isMuted ? 'Включить звук' : 'Выключить звук'));
+                muteButton.setAttribute('data-i18n-aria-label', key);
+                muteButton.setAttribute('aria-pressed', String(isMuted || val <= 0));
+            }
             const mainVolIcon = document.getElementById('main-volume-icon');
             const miniVolIcon = document.getElementById('mini-volume-icon');
             const iconName = (val <= 0 || isMuted) ? 'volume-x' : (val < 0.4) ? 'volume' : (val < 0.7) ? 'volume-1' : 'volume-2';

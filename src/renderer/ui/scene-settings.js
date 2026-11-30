@@ -256,6 +256,16 @@
         refresh().catch(notifyError);
     });
     let externalImportTask = Promise.resolve();
+    noctune.addons?.onOpenSettings?.(target => {
+        if (target.kind !== 'theme') return;
+        externalImportTask = externalImportTask.then(async () => {
+            await refresh();
+            window.openSettingsPanel('panel-appearance');
+            const theme = themes.find(theme => theme.packageId === target.id);
+            const button = [...collection.querySelectorAll('[data-scene-id]')].find(button => button.dataset.sceneId === theme?.id);
+            if (button) { button.focus({ preventScroll: true }); button.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+        }).catch(notifyError);
+    });
     noctune.sceneThemes.onImported(result => {
         externalImportTask = externalImportTask.then(async () => {
             if (result.error) throw new Error(result.error);
