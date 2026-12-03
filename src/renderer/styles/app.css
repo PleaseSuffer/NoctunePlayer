@@ -2599,9 +2599,7 @@ body.scene-active #image-effects-settings { display: none !important; }
 .scene-range-controls input[type="range"] { flex: 1; min-width: 0; width: 100%; accent-color: var(--accent-color); }
 .scene-parameter-value { flex-shrink: 0; min-width: 45px; text-align: right; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #scene-theme-options .settings-row-label { min-width: 0; overflow-wrap: anywhere; }
-.scene-parameter-select { min-width: 0; max-width: 55%; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--track-hover); color: var(--text-color); font: inherit; font-size: 12px; }
-.scene-parameter-select option { background: var(--bg-color); color: var(--text-color); }
-.scene-parameter-select:focus-visible, #scene-theme-options input:focus-visible + .slider-round { outline: 2px solid var(--accent-color); outline-offset: 3px; }
+#scene-theme-options input:focus-visible + .slider-round { outline: 2px solid var(--accent-color); outline-offset: 3px; }
 #bg-recent-list { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); width: 100%; }
 
 .scene-action-tile { background: transparent; border-style: dashed; justify-content: center; align-items: center; gap: 10px; padding: 10px; }
@@ -2720,3 +2718,15 @@ body.scene-active #image-effects-settings { display: none !important; }
 .settings-search-empty p { max-width: 280px; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 .settings-search-empty[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .settings-search-control, .settings-search-field { transition: none; } }
+
+/* Scene parameters use the same listbox controls as the player's visualizer. */
+.scene-select-row { flex-wrap: wrap; gap: 8px 14px; }
+.scene-select-row > .settings-row-label { flex: 1 0 95px; }
+.scene-select { flex: 1 1 160px; min-width: 160px; max-width: 240px; }
+.scene-select .viz-type-dropdown-menu { max-height: min(280px, 40vh); overflow-y: auto; background: var(--bg-color); }
+.scene-select.opens-up .viz-type-dropdown-menu { top: auto; bottom: calc(100% + 4px); }
+.scene-select .viz-type-dropdown-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.scene-select button.viz-type-menu-item.active { background: var(--accent-color); color: #fff; }
+.scene-select .viz-type-dropdown-btn { text-align: left; }
+
+body.scene-pointer-dragging, body.scene-pointer-dragging * { cursor: grabbing !important; user-select: none !important; }

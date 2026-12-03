@@ -8,7 +8,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.on('did-finish-load',as
  try{
   win.setSize(1400,900);show.call(win);win.webContents.setBackgroundThrottling(false);await delay(700);
   const run=code=>win.webContents.executeJavaScript(code);
-  const pkg={apiVersion:2,manifest:{id:'toc-test',name:'TOC test',width:640,height:360,palette:{background:'#101820',accent:'#46c8ed',gradient:['#46c8ed','#81a9c4','#e4aa64']},capabilities:{motion:true,visualizer:'bars'},parameterSchema:{response:{type:'slider',label:'Test response',min:0,max:2,step:.1,default:1}}},sdk:fs.readFileSync('src/renderer/effects/scene-sdk.js','utf8'),assets:{},script:"NoctuneScene.define({render(api){api.ctx.fillStyle='#101820';api.ctx.fillRect(0,0,api.width,api.height)}});"};
+  const pkg={apiVersion:2,manifest:{id:'toc-test',name:'TOC test',width:640,height:360,palette:{background:'#101820',accent:'#46c8ed',gradient:['#46c8ed','#81a9c4','#e4aa64']},capabilities:{motion:true,visualizer:'bars'},parameterSchema:{response:{type:'slider',label:'Test response',min:0,max:2,step:.1,default:1},style:{type:'select',label:'Appearance',default:'auto',options:[{value:'auto',label:'Auto'},{value:'dark',label:'Dark'},{value:'light',label:'Light'}]}}},sdk:fs.readFileSync('src/renderer/effects/scene-sdk.js','utf8'),assets:{},script:"NoctuneScene.define({render(api){api.ctx.fillStyle='#101820';api.ctx.fillRect(0,0,api.width,api.height)}});"};
   ipcMain.removeHandler('scene-themes:read');ipcMain.handle('scene-themes:read',()=>pkg);
   await win.webContents.debugger.attach('1.3');await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   const result=await run(`(async()=>{
@@ -21,6 +21,18 @@ app.on('browser-window-created',(_,win)=>win.webContents.on('did-finish-load',as
    return {same:nodes.every((n,i)=>n===toc.children[i]),expected,active:active(),top,after:content.scrollTop};
   })()`);
   assert(result.same,'slider input must preserve TOC nodes');assert.equal(result.active,result.expected);assert.equal(result.after,result.top);
+  const dropdown=await run(`(()=>{
+   const button=document.getElementById('scene-custom-style');button.scrollIntoView({block:'center'});button.click();
+   const opened=button.getAttribute('aria-expanded')==='true';
+   button.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+   document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+   const selected=sceneThemes.parameters.style==='light'&&button.getAttribute('aria-expanded')==='false';
+   const saved=JSON.parse(appStorage.getItem('setting_scene_preferences'))['toc-test'].style==='light';
+   button.click();button.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+   const escaped=button.getAttribute('aria-expanded')==='false'&&document.activeElement===button;
+   button.click();document.querySelector('#appearance-themes-section .settings-section-title').click();
+   return {opened,selected,saved,escaped,outside:button.getAttribute('aria-expanded')==='false',retained:document.getElementById('scene-custom-style')===button};
+  })()`);for(const [key,value]of Object.entries(dropdown))assert(value,'scene dropdown: '+key);
   const panels=await run(`(async()=>{
    const toc=document.getElementById('settings-toc'),results=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
    for(const nav of document.querySelectorAll('.settings-nav-item')){
@@ -59,7 +71,7 @@ app.on('browser-window-created',(_,win)=>win.webContents.on('did-finish-load',as
    return {retained,completed:Math.abs(content.scrollTop-top)<=2,active:toc.querySelector('.active')===target,expected,top,actual:content.scrollTop};
   })()`);
   for(const key of ['retained','completed','active'])assert(smooth[key],key);
-  console.log('PASS settings TOC: theme sliders, all multi-section panels, live heading insertion/rename/visibility and uninterrupted smooth navigation.');app.exit(0);
+  console.log('PASS settings TOC: theme sliders/select keyboard, persisted selection, all multi-section panels, live heading insertion/rename/visibility and uninterrupted smooth navigation.');app.exit(0);
  }catch(error){console.error(error);app.exit(1)}
 }));
 const archive=process.argv.find(arg=>arg.startsWith('--app-asar='))?.slice('--app-asar='.length);

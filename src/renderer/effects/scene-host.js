@@ -3,17 +3,50 @@
     let current = null, candidate = null, dormant = null, epoch = 0, last = 0, time = 0, queued = false, wasPaused = false;
     let spectrum = new Uint8Array(0), sampleRate = 44100, playing = false;
     window.addEventListener('theme-view-changed', () => {
+        endDrag(true);
         for (const entry of [current, candidate]) if (entry) entry.dirty = true;
     });
-    // Viewport-normalized input remains usable in sandboxed iframe and Worker scenes.
+    // Background-only drag snapshots keep sandboxed scenes away from player DOM.
     let pointer = { x: 0, y: 0, active: false };
+    let drag = { active: false, sequence: 0, x: 0, y: 0, cancelled: false };
+    let dragPointer = null, dragStartX = 0, dragStartY = 0;
+    const pointerState = entry => ({ ...pointer, ...(entry.metadata.capabilities.pointerDrag === true && drag.sequence ? { drag: { ...drag } } : {}) });
+    const pointerDirty = () => { for (const entry of [current, candidate]) if (entry) entry.dirty = true; };
+    const dragAvailable = () => [current, candidate].some(entry => entry?.metadata.capabilities.pointerDrag === true);
+    function endDrag(cancelled = false) {
+        if (!drag.sequence) return;
+        if (drag.sequence) drag = { ...drag, active: false, cancelled };
+        dragPointer = null; document.body.classList.remove('scene-pointer-dragging'); pointerDirty();
+    }
+    function dragPosition(event) {
+        if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) drag = { ...drag, x: event.clientX - dragStartX, y: event.clientY - dragStartY };
+    }
     window.addEventListener('pointermove', event => {
         if (event.pointerType === 'touch') return;
         pointer = { x: Math.max(-1, Math.min(1, event.clientX / Math.max(1, innerWidth) * 2 - 1)), y: Math.max(-1, Math.min(1, event.clientY / Math.max(1, innerHeight) * 2 - 1)), active: true };
+        if (drag.active && event.pointerId === dragPointer) {
+            if (event.buttons === 0 || !dragAvailable()) endDrag(true);
+            else { dragPosition(event); pointerDirty(); }
+        }
     }, { passive: true });
-    const clearPointer = () => { pointer = { x: 0, y: 0, active: false }; };
+    window.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch' || event.button !== 0 || !dragAvailable()) return;
+        const blocked = 'button,input,select,textarea,a,label,[role="button"],[role="slider"],[role="listbox"],[contenteditable],[draggable="true"],.sidebar,.header,#track-title,#track-artist,#status-text,.cover-waveform-stack,.custom-controls,#mini-player,.modal,#settings-overlay,#playback-queue,.notification-toast';
+        if (event.target?.closest?.(blocked)) return;
+        if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+        dragStartX = event.clientX; dragStartY = event.clientY; dragPointer = event.pointerId;
+        drag = { active: true, sequence: drag.sequence + 1, x: 0, y: 0, cancelled: false };
+        document.body.classList.add('scene-pointer-dragging'); pointerDirty(); event.preventDefault();
+    });
+    window.addEventListener('pointerup', event => {
+        if (drag.active && event.pointerId === dragPointer && event.button === 0) { dragPosition(event); endDrag(); }
+    });
+    window.addEventListener('pointercancel', event => { if (drag.active && event.pointerId === dragPointer) endDrag(true); });
+    const clearPointer = () => { pointer = { x: 0, y: 0, active: false }; endDrag(true); };
     document.addEventListener('pointerleave', clearPointer);
     window.addEventListener('blur', clearPointer);
+    document.addEventListener('settings-opened', () => endDrag(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearPointer(); });
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let config, diagnosticsEnabled = false;
     function refreshConfig() {
@@ -168,6 +201,7 @@
     }
     function destroy(entry) { if (!entry) return; clearTimeout(entry.timer); entry.frame.remove(); if (entry.reject) { entry.reject(new Error((globalThis.noctuneI18n?.t("effects.sceneHost.themeSelectionCanceled", {}) ?? "Выбор темы отменён"))); entry.reject = null; } }
     function deactivate(persist = true) {
+        endDrag(true);
         const wasActive = !!current;
         dormant = persist ? null : current?.metadata || dormant;
         epoch++; destroy(candidate); candidate = null; destroy(current); current = null;
@@ -194,6 +228,34 @@
             playing: !!media && !media.paused && !media.ended, live,
             ...(title ? { title, artist } : {}) };
     }
+    let appearanceCache, appearanceReadAt = -Infinity, appearanceCanvas;
+    function appearanceState(now = performance.now()) {
+        // Poll while a scene is active: this also catches styles supplied by custom
+        // themes/stylesheets, without observing every mutation in the player UI.
+        if (appearanceCache && now - appearanceReadAt < 200) return appearanceCache;
+        appearanceReadAt = now;
+        const baseMode = document.body.getAttribute?.('data-theme') === 'dark' ? 'dark' : 'light';
+        const defaults = baseMode === 'dark' ? ['#121212', '#e0e0e0', '#bb86fc'] : ['#f4f7f6', '#333333', '#4a90e2'];
+        const style = typeof getComputedStyle === 'function' ? getComputedStyle(document.body) : null;
+        const values = ['--bg-color', '--text-color', '--accent-color'].map((key, i) => style?.getPropertyValue(key).trim() || defaults[i]);
+        const key = JSON.stringify([baseMode, ...values]);
+        if (appearanceCache?._key === key) return appearanceCache;
+        if (style && !appearanceCanvas) {
+            const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+            appearanceCanvas = canvas.getContext('2d', { willReadFrequently: true });
+        }
+        const colors = values.map((value, i) => {
+            if (!appearanceCanvas) return defaults[i];
+            const c = appearanceCanvas;
+            c.clearRect(0, 0, 1, 1); c.fillStyle = defaults[i]; c.fillRect(0, 0, 1, 1);
+            c.fillStyle = value; c.fillRect(0, 0, 1, 1);
+            return '#' + Array.from(c.getImageData(0, 0, 1, 1).data).slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+        });
+        const linear = [1, 3, 5].map(i => parseInt(colors[0].slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+        appearanceCache = { mode: linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722 < .179 ? 'dark' : 'light', baseMode, background: colors[0], foreground: colors[1], accent: colors[2] };
+        Object.defineProperty(appearanceCache, '_key', { value: key });
+        return appearanceCache;
+    }
     function tick(now) {
         queued = false; if (!current && !candidate) return;
         schedule();
@@ -212,6 +274,8 @@
         if (motion) time += dt;
         const overlay = !document.body.classList.contains('theme-view-only') && (document.getElementById('lyrics-modal')?.style.display === 'flex' || document.getElementById('settings-overlay')?.classList.contains('open'));
         const playback = playbackState();
+        const appearance = appearanceState(now);
+        const appearanceKey = JSON.stringify(appearance);
         // Static scenes still receive clock/transport changes, at most once per media second.
         const playbackKey = JSON.stringify({ ...playback, position: playback.position === null ? null : Math.floor(playback.position) });
         for (const entry of [current, candidate]) {
@@ -233,15 +297,16 @@
             const animated = motion && entry.metadata.capabilities.motion;
             const reactive = playing && config.visualizer && entry.metadata.capabilities.visualizer !== 'none';
             if (reactive) entry.settleUntil = now + 2000;
-            if (!animated && !reactive && now >= (entry.settleUntil || 0) && !entry.dirty && entry.viewport === viewport && entry.staticFrame && entry.playbackKey === playbackKey) continue;
+            if (!animated && !reactive && now >= (entry.settleUntil || 0) && !entry.dirty && entry.viewport === viewport && entry.staticFrame && entry.playbackKey === playbackKey && entry.appearanceKey === appearanceKey) continue;
             entry.busy = true; entry.sentAt = now;
             const frameDt = entry.lastDraw ? Math.min((now - entry.lastDraw) / 1000, .08) : dt;
             entry.lastDraw = now; entry.viewport = viewport; entry.staticFrame = !animated && !reactive; entry.dirty = false;
             entry.frames = (entry.frames || 0) + 1;
             entry.playbackKey = playbackKey;
+            entry.appearanceKey = appearanceKey;
             const settings = entry.settings;
             const audio = { spectrum, sampleRate, playing, frequencyMix: settings.frequencyMix, enabled: entry.metadata.capabilities.visualizer !== 'none' && config.visualizer, intensity: config.intensity };
-            entry.frame.contentWindow.postMessage({ sceneChannel: entry.channel, type: 'frame', frame: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio, time, dt: frameDt, motion: animated, reducedMotion: reducedMotion.matches, safeArea: safeArea(), pointer: { ...pointer }, playback, parameters: settings, lighting: {intensity:settings.glowIntensity}, audio } }, '*');
+            entry.frame.contentWindow.postMessage({ sceneChannel: entry.channel, type: 'frame', frame: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio, time, dt: frameDt, motion: animated, reducedMotion: reducedMotion.matches, safeArea: safeArea(), pointer: pointerState(entry), playback, appearance, parameters: settings, lighting: {intensity:settings.glowIntensity}, audio } }, '*');
         }
     }
     function failure(entry, message) {
@@ -276,6 +341,7 @@
             entry.busy = false;
             if (entry === candidate) {
                 if (entry.guard && !entry.guard()) { destroy(entry); candidate = null; return; }
+                if (entry.metadata.capabilities.pointerDrag !== true) endDrag(true);
                 clearTimeout(entry.timer); destroy(current); current = entry; candidate = null; current.frame.style.opacity = '1';
                 document.body.classList.add('scene-active'); document.getElementById('custom-bg-video')?.pause();
                 appStorage.setItem('setting_scene_theme', entry.metadata.id);
@@ -325,7 +391,7 @@
                 const entry = { frame, channel, metadata, resolve, reject, guard, ready: false, busy: false };
                 candidate = entry;
                 refreshConfig();
-                frame.srcdoc = html(pkg, channel, { width: innerWidth, height: innerHeight, dpr: devicePixelRatio, time, dt: 0, motion: false, reducedMotion: reducedMotion.matches, safeArea: safeArea(), pointer: { ...pointer }, playback: playbackState(), parameters: entry.settings, lighting:{intensity:entry.settings.glowIntensity}, audio: { spectrum: [], sampleRate, playing: false, enabled: false, intensity: 1 } });
+                frame.srcdoc = html(pkg, channel, { width: innerWidth, height: innerHeight, dpr: devicePixelRatio, time, dt: 0, motion: false, reducedMotion: reducedMotion.matches, safeArea: safeArea(), pointer: pointerState(entry), playback: playbackState(), appearance: appearanceState(), parameters: entry.settings, lighting:{intensity:entry.settings.glowIntensity}, audio: { spectrum: [], sampleRate, playing: false, enabled: false, intensity: 1 } });
                 document.body.prepend(frame);
                 entry.timer = setTimeout(() => { if (entry === candidate) failure(entry, (globalThis.noctuneI18n?.t("effects.sceneHost.couldNotStartTheme", {}) ?? "Не удалось запустить тему: ") + (entry.stage || (globalThis.noctuneI18n?.t("effects.sceneHost.loadingIframe", {}) ?? "загрузка iframe")) + (globalThis.noctuneI18n?.t("effects.sceneHost.timeoutDetail", {}) ?? " (тайм-аут 15 с)")); }, 15000);
                 schedule();

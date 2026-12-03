@@ -76,11 +76,61 @@
     const lighting=parameter((globalThis.noctuneI18n?.t("ui.sceneSettings.objectGlowIntensity", {}) ?? "Интенсивность свечения объектов"),'glowIntensity',3,.1,1);
     const customParameters=document.createElement('div');options.append(customParameters);
     const localLabel=value=>typeof value==='string'?value:value?.[globalThis.noctuneI18n?.locale] || value?.[globalThis.noctuneI18n?.locale?.split('-')[0]] || value?.en || value?.ru || Object.values(value || {})[0] || '';
+    const selectControls = new Map();
+    const closeSelects = except => { for (const control of selectControls.values()) if (control !== except) control.open(false); };
+    document.addEventListener('click', event => { for (const control of selectControls.values()) if (!control.root.contains(event.target)) control.open(false); });
+    document.addEventListener('settings-closed', () => closeSelects());
+    function selectControl(key, schema, label) {
+        const root = document.createElement('div'); root.className = 'viz-type-dropdown-wrapper scene-select';
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'viz-type-dropdown-btn';
+        button.id = 'scene-custom-' + key; label.htmlFor = button.id;
+        label.id = button.id + '-label'; button.setAttribute('aria-labelledby', label.id);
+        button.setAttribute('aria-haspopup', 'listbox'); button.setAttribute('aria-expanded', 'false');
+        const title = document.createElement('span'); title.className = 'pd-label'; title.id = button.id + '-value';
+        button.setAttribute('aria-labelledby', label.id + ' ' + title.id);
+        const chevron = document.createElement('span'); chevron.className = 'pd-chevron'; chevron.innerHTML = '<svg width=14 height=14 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="m6 9 6 6 6-6"/></svg>'; chevron.setAttribute('aria-hidden', 'true');
+        button.append(title, chevron);
+        const menu = document.createElement('div'); menu.className = 'viz-type-dropdown-menu'; menu.setAttribute('role', 'listbox');
+        menu.id = button.id + '-menu'; menu.setAttribute('aria-labelledby', label.id); button.setAttribute('aria-controls', menu.id);
+        const items = schema.options.map(option => {
+            const item = document.createElement('button'); item.type = 'button'; item.className = 'viz-type-menu-item';
+            item.setAttribute('role', 'option'); item.tabIndex = -1; item.value = option.value; item.textContent = localLabel(option.label);
+            item.addEventListener('click', () => { button.value = option.value; button.dispatchEvent(new Event('change')); control.open(false); button.focus(); });
+            menu.append(item); return item;
+        });
+        const control = { root, sync(value) {
+            button.value = value; title.textContent = items.find(item => item.value === value)?.textContent || ''; button.title = title.textContent;
+            for (const item of items) { const selected = item.value === value; item.classList.toggle('active', selected); item.setAttribute('aria-selected', String(selected)); }
+        }, open(show, focus = false) {
+            if (show) closeSelects(control);
+            root.classList.remove('opens-up'); menu.classList.toggle('open', show); button.classList.toggle('open', show); button.setAttribute('aria-expanded', String(show));
+            if (show) {
+                const boundary = root.closest('.settings-content')?.getBoundingClientRect().bottom ?? innerHeight;
+                if (menu.getBoundingClientRect().bottom > boundary - 8) root.classList.add('opens-up');
+                if (focus) (items.find(item => item.value === button.value) || items[0]).focus();
+            }
+        } };
+        button.addEventListener('click', () => control.open(!menu.classList.contains('open')));
+        root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) control.open(false); });
+        root.addEventListener('keydown', event => {
+            if (['Enter', ' '].includes(event.key) && items.includes(document.activeElement)) { event.preventDefault(); event.stopPropagation(); document.activeElement.click(); return; }
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); control.open(false); button.focus(); }
+            if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                event.preventDefault();
+                if (!menu.classList.contains('open')) { control.open(true, true); return; }
+                const index = items.indexOf(document.activeElement);
+                if (index < 0 && ['ArrowDown', 'ArrowUp'].includes(event.key)) { (items.find(item => item.value === button.value) || items[0]).focus(); return; }
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                items[next].focus();
+            }
+        });
+        root.append(button, menu); selectControls.set(key, control); return { root, button };
+    }
     let parameterTheme=null;
     function renderParameters(metadata) {
         const signature=metadata ? JSON.stringify([metadata.packageId,metadata.parameterSchema]) : null;
         if(signature!==parameterTheme){
-            parameterTheme=signature;customParameters.replaceChildren();
+            parameterTheme=signature;closeSelects();selectControls.clear();customParameters.replaceChildren();
             for(const [key,p] of Object.entries(metadata?.parameterSchema || {})){
                 let input;
                 if(p.type==='slider'){
@@ -89,16 +139,14 @@
                 }else{
                     const row=document.createElement('div');row.className='settings-row';
                     const label=document.createElement('label');label.className='settings-row-label';label.textContent=localLabel(p.label);
-                    input=document.createElement(p.type==='select'?'select':'input');input.id='scene-custom-'+key;label.htmlFor=input.id;
+                    input=document.createElement('input');input.id='scene-custom-'+key;label.htmlFor=input.id;
                     if(p.type==='toggle'){
                         input.type='checkbox';
                         const control=document.createElement('label');control.className='toggle-switch';
                         const thumb=document.createElement('span');thumb.className='slider-round';control.append(input,thumb);
                         row.append(label,control);
                     }else{
-                        input.className='scene-parameter-select';
-                        for(const option of p.options){const node=document.createElement('option');node.value=option.value;node.textContent=localLabel(option.label);input.append(node);}
-                        row.append(label,input);
+                        row.classList.add('scene-select-row');const control=selectControl(key,p,label);input=control.button;row.append(label,control.root);
                     }
                     customParameters.append(row);
                 }
@@ -109,7 +157,7 @@
         const values=window.sceneThemes.parameters || {};
         for(const [key,p] of Object.entries(metadata?.parameterSchema || {})){
             const input=customParameters.querySelector('[data-parameter="'+key+'"]'),value=values[key]??p.default;
-            if(p.type==='toggle')input.checked=value;else input.value=value;
+            if(p.type==='toggle')input.checked=value;else if(p.type==='select')selectControls.get(key).sync(value);else input.value=value;
             if(p.type==='slider'){
                 const text=window.sceneParameterValues.formatSlider(value,p);
                 customParameters.querySelector('[data-parameter-value="'+key+'"]').textContent=text;

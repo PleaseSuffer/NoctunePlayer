@@ -16,11 +16,19 @@ const path = require('node:path');
         },
     });
     v2.manifest.capabilities.visualizers = ['bars', 'line', 'radial'];
+    v2.manifest.minNoctuneVersion = '1.5.2';
+    v2.manifest.capabilities.pointerDrag = true;
     const result = validatePackage(v2);
+    assert.equal(result.manifest.capabilities.pointerDrag, true);
+    assert.equal(result.manifest.minNoctuneVersion, '1.5.2');
     assert.equal(result.apiVersion, 2); assert.equal(result.manifest.apiVersion, 2);
     assert.deepEqual(result.manifest.parameterSchema, v2.manifest.parameterSchema);
     assert.equal(validatePackage(v1).apiVersion, 1);
     for (const mutate of [
+        p => p.manifest.capabilities.pointerDrag = 'yes',
+        p => p.manifest.minNoctuneVersion = 1.5,
+        p => p.manifest.minNoctuneVersion = 'latest',
+        p => p.manifest.minNoctuneVersion = null,
         p => p.manifest.apiVersion = 1,
         p => p.manifest.runtimeRequirements.dom = 'true',
         p => p.manifest.runtimeRequirements.network = true,

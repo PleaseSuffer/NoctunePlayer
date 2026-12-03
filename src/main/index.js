@@ -41,7 +41,9 @@ const { registerAddonIpc } = require('./addons/ipc');
 protocol.registerSchemesAsPrivileged([{ scheme: 'noctune-stream', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 const { createSceneThemeStore } = require('./scene-themes');
 const sceneThemeRoot = path.join(__dirname, '../../themes');
+const playerVersion = app.isPackaged ? app.getVersion() : require('../../package.json').version;
 const sceneThemeStore = createSceneThemeStore({
+  appVersion: playerVersion,
   directory: () => app.isPackaged ? path.join(app.getPath('userData'), 'themes/user') : path.join(sceneThemeRoot, 'user'),
   builtinDirectory: path.join(sceneThemeRoot, 'builtin'),
   userThemesDirectory: path.join(sceneThemeRoot, 'user'),
@@ -50,8 +52,8 @@ const sceneThemeStore = createSceneThemeStore({
   presetsDirectory: path.join(sceneThemeRoot, 'backgrounds'),
 });
 const { createThemeInstaller } = require('./theme-installer');
-const themeInstaller = createThemeInstaller({ BrowserWindow, ipcMain, store: sceneThemeStore, icon: iconPath, getAppearance: () => require('./window-appearance').readWindowAppearance(win) });
-const addonStore = registerAddonIpc({ safeStorage, shell, clipboard, ipcMain, BrowserWindow, dialog, icon: iconPath, getWindow: () => win, directory: () => path.join(app.getPath('userData'), 'addons'), downloadsPath: () => app.getPath('downloads'), appVersion: app.getVersion(), themeStore: sceneThemeStore, themeInstaller });
+const themeInstaller = createThemeInstaller({ BrowserWindow, ipcMain, store: sceneThemeStore, appVersion: playerVersion, icon: iconPath, getAppearance: () => require('./window-appearance').readWindowAppearance(win) });
+const addonStore = registerAddonIpc({ safeStorage, shell, clipboard, ipcMain, BrowserWindow, dialog, icon: iconPath, getWindow: () => win, directory: () => path.join(app.getPath('userData'), 'addons'), downloadsPath: () => app.getPath('downloads'), appVersion: playerVersion, themeStore: sceneThemeStore, themeInstaller });
 function sceneSender(event) {
   if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) throw new Error((globalThis.noctuneI18n?.t("index.unavailableForThisWindow", {}) ?? "Недоступно для этого окна"));
 }

@@ -1818,5 +1818,8 @@
   "ux.reassignHotkey": "Reassign",
   "ux.chooseAnotherHotkey": "Choose another",
   "ux.cancel": "Cancel",
-  "addonStore.configure": "Configure"
+  "addonStore.configure": "Configure",
+  "themeInstall.app.minimumPlayerVersion": "Minimum player version",
+  "themeInstall.app.minimumNotSpecified": "Not specified",
+  "themeInstall.app.incompatibleVersion": "Requires Noctune {minimum} or newer. Current version: {current}."
 }

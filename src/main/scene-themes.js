@@ -17,6 +17,7 @@ function validatePackage(value) {
     for (const key of ['name', 'description', 'author', 'version']) {
         if (typeof m[key] !== 'string' || m[key].length > (key === 'description' ? 1200 : 120)) fail((globalThis.noctuneI18n?.t("sceneThemes.invalidThemeDescription", {}) ?? "Некорректное описание темы"));
     }
+    if (m.minNoctuneVersion !== undefined && (typeof m.minNoctuneVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(m.minNoctuneVersion) || compareThemeVersions(m.minNoctuneVersion, m.minNoctuneVersion) !== 0)) fail('Некорректная минимальная версия Noctune');
     if (!Number.isInteger(m.width) || !Number.isInteger(m.height) || m.width < 320 || m.height < 180 || m.width > 4096 || m.height > 4096) fail((globalThis.noctuneI18n?.t("sceneThemes.invalidSceneSize", {}) ?? "Некорректный размер сцены"));
     const color = c => typeof c === 'string' && /^#[\da-f]{6}$/i.test(c);
     if (!m.palette || !color(m.palette.accent) || !color(m.palette.background) || !Array.isArray(m.palette.gradient) || m.palette.gradient.length !== 3 || !m.palette.gradient.every(color)) fail((globalThis.noctuneI18n?.t("sceneThemes.invalidPalette", {}) ?? "Некорректная палитра"));
@@ -46,6 +47,7 @@ function validatePackage(value) {
     return { format: value.format, apiVersion: value.apiVersion, manifest: {
         id: m.id, name: m.name, description: m.description, author: m.author, version: m.version,
         ...(m.localization ? { localization: m.localization } : {}),
+        ...(m.minNoctuneVersion !== undefined ? { minNoctuneVersion: m.minNoctuneVersion } : {}),
         width: m.width, height: m.height, preview: m.preview,
         palette: { accent: m.palette.accent, background: m.palette.background, gradient: [...m.palette.gradient] },
         capabilities: { visualizer: m.capabilities.visualizer, motion: !!m.capabilities.motion },
@@ -56,6 +58,7 @@ function validatePackage(value) {
 function validateV2(m) {
     const runtimeRequirements = m.runtimeRequirements ?? { dom: false };
     if (!runtimeRequirements || typeof runtimeRequirements !== 'object' || Array.isArray(runtimeRequirements) || typeof runtimeRequirements.dom !== 'boolean' || Object.keys(runtimeRequirements).some(k => k !== 'dom')) fail((globalThis.noctuneI18n?.t("sceneThemes.runtimerequirementsAcceptsOnlyDomBoolean", {}) ?? "runtimeRequirements допускает только dom: boolean"));
+    if (m.capabilities.pointerDrag !== undefined && typeof m.capabilities.pointerDrag !== 'boolean') fail(globalThis.noctuneI18n?.t('sceneThemes.invalidThemeParameters') ?? 'Некорректные параметры темы');
     const visualizers = m.capabilities?.visualizers ?? [m.capabilities.visualizer];
     if (!Array.isArray(visualizers) || !visualizers.length || visualizers.length > 5 || !visualizers.every(v => ['bars', 'line', 'radial', 'character', 'none'].includes(v)) || new Set(visualizers).size !== visualizers.length) fail((globalThis.noctuneI18n?.t("sceneThemes.invalidVisualizerList", {}) ?? "Некорректный список визуализаторов"));
     if (!visualizers.includes(m.capabilities.visualizer) || visualizers.includes('none') && visualizers.length !== 1) fail((globalThis.noctuneI18n?.t("sceneThemes.visualizerListDoesNotMatchThePrimaryType", {}) ?? "Список визуализаторов не соответствует основному типу"));
@@ -87,7 +90,7 @@ function validateV2(m) {
     const quality = m.quality ?? 'balanced';
     if (!['low', 'balanced', 'high'].includes(quality)) fail((globalThis.noctuneI18n?.t("sceneThemes.invalidQualityProfile", {}) ?? "Некорректный профиль качества"));
     return { apiVersion: 2, runtimeRequirements: { dom: runtimeRequirements.dom }, parameterSchema, quality,
-        capabilities: { visualizer: m.capabilities.visualizer, visualizers: [...visualizers], motion: !!m.capabilities.motion } };
+        capabilities: { visualizer: m.capabilities.visualizer, visualizers: [...visualizers], motion: !!m.capabilities.motion, ...(m.capabilities.pointerDrag !== undefined ? { pointerDrag: m.capabilities.pointerDrag } : {}) } };
 }
 async function readPackage(file) {
     const stat = await fs.stat(file);
@@ -109,7 +112,18 @@ async function packDirectory(directory) {
     for (const [id, relative] of Object.entries(m.assets || {})) assets[id] = 'data:image/png;base64,' + (await readRelative(relative)).toString('base64');
     return validatePackage({ format: 'noctune-scene', apiVersion: m.apiVersion ?? 1, manifest: m, assets, script: (await readRelative(m.script)).toString('utf8') });
 }
-function createSceneThemeStore({ directory, builtinDirectory, sdkFile, presetsDirectory, userThemesDirectory, legacyDirectory }) {
+function themeCompatibility(manifest, appVersion) {
+    const minimum = manifest.minNoctuneVersion;
+    const comparison = minimum === undefined ? 0 : compareThemeVersions(appVersion, minimum);
+    return { compatible: comparison !== null && comparison >= 0, appVersion, minNoctuneVersion: minimum ?? null };
+}
+function assertThemeCompatible(manifest, appVersion) {
+    if (!themeCompatibility(manifest, appVersion).compatible) {
+        fail(globalThis.noctuneI18n?.t('themeInstall.app.incompatibleVersion', { minimum: manifest.minNoctuneVersion, current: appVersion })
+            ?? `Требуется Noctune ${manifest.minNoctuneVersion} или новее. Текущая версия: ${appVersion}.`);
+    }
+}
+function createSceneThemeStore({ directory, builtinDirectory, sdkFile, presetsDirectory, userThemesDirectory, legacyDirectory, appVersion = require('../../package.json').version }) {
     const importedPath = id => {
         if (!/^import-[a-f0-9]{24}$/.test(id)) fail((globalThis.noctuneI18n?.t("sceneThemes.unknownTheme", {}) ?? "Неизвестная тема"));
         return path.join(directory(), id + '.noctheme');
@@ -214,11 +228,13 @@ function createSceneThemeStore({ directory, builtinDirectory, sdkFile, presetsDi
                 if ((await hiddenThemes()).has(theme.manifest.id)) fail((globalThis.noctuneI18n?.t("sceneThemes.themeRemovedFromGallery", {}) ?? "Тема удалена из галереи"));
             }
             if (!theme) fail((globalThis.noctuneI18n?.t('sceneThemes.unknownTheme') ?? 'Неизвестная тема'));
+            assertThemeCompatible(theme.manifest, appVersion);
             return { ...theme, sdk: await fs.readFile(sdkFile, 'utf8') };
         },
         async importFile(file) { return this.importPackage(await readPackage(file)); },
         async installationStatus(value) {
             const incoming = validatePackage(value);
+            if (!themeCompatibility(incoming.manifest, appVersion).compatible) return { state: 'incompatible' };
             const matches = (await this.list()).themes.filter(theme => theme.packageId === incoming.manifest.id);
             if (!matches.length) return { state: 'install' };
             const current = matches.reduce((best, theme) => compareThemeVersions(theme.version, best.version) > 0 ? theme : best);
@@ -227,6 +243,7 @@ function createSceneThemeStore({ directory, builtinDirectory, sdkFile, presetsDi
         async installPackage(value) {
             const task = installationTask.then(async () => {
                 const status = await this.installationStatus(value);
+                assertThemeCompatible(value.manifest, appVersion);
                 if (status.state === 'installed') return { ...status.current, unchanged: true };
                 const installed = await this.importPackage(value, status.current?.id.startsWith('import-') ? status.current.id : null);
                 return { ...installed, ...(status.current?.builtin ? { id: status.current.id, builtin: true, removable: false } : {}), action: status.state === 'update' ? 'update' : 'install' };
@@ -235,8 +252,9 @@ function createSceneThemeStore({ directory, builtinDirectory, sdkFile, presetsDi
             return task;
         },
         async importPackage(value, replaceId = null) {
-            await (migration ||= migrateLegacy().catch(error => { migration = null; throw error; }));
             const theme = validatePackage(value);
+            assertThemeCompatible(theme.manifest, appVersion);
+            await (migration ||= migrateLegacy().catch(error => { migration = null; throw error; }));
             const content = JSON.stringify(theme);
             const id = replaceId || 'import-' + crypto.createHash('sha256').update(content).digest('hex').slice(0, 24);
             await fs.mkdir(directory(), { recursive: true });
@@ -266,4 +284,4 @@ function createSceneThemeStore({ directory, builtinDirectory, sdkFile, presetsDi
         },
     };
 }
-module.exports = { validatePackage, readPackage, packDirectory, createSceneThemeStore, MAX_BYTES };
+module.exports = { validatePackage, readPackage, packDirectory, createSceneThemeStore, themeCompatibility, assertThemeCompatible, MAX_BYTES };

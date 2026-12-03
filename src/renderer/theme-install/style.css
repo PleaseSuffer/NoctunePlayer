@@ -24,6 +24,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.primary:hover { background: var(--accent); } button:disabled { opacity: .45; cursor: default; }
 button.installed, button.installed:disabled, button.installed:hover { background: transparent; border-color: var(--success); color: var(--success); opacity: 1; }
 button.update, button.update:hover { background: transparent; border-color: var(--warning); color: var(--warning); }
+button.incompatible, button.incompatible:disabled { background: transparent; border-color: var(--error); color: var(--error); opacity: 1; cursor: not-allowed; }
 [hidden] { display: none !important; }
 
 button.danger { background: var(--error); border-color: var(--error); color: #171220; font-weight: 600; }

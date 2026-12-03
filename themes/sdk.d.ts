@@ -15,8 +15,9 @@ declare namespace NoctuneScene {
         apiVersion?: 1 | 2;
         localization?: { defaultLocale: string; messages: Record<string, Record<string, string>> };
         id: string; name: string; description: string; author: string; version: string;
+        minNoctuneVersion?: string;
         width: number; height: number; preview: string; palette: Palette;
-        capabilities: { visualizer: 'bars' | 'line' | 'radial' | 'character' | 'none'; motion: boolean; visualizers?: ('bars' | 'line' | 'radial' | 'character' | 'none')[] };
+        capabilities: { visualizer: 'bars' | 'line' | 'radial' | 'character' | 'none'; motion: boolean; pointerDrag?: boolean; visualizers?: ('bars' | 'line' | 'radial' | 'character' | 'none')[] };
         parameters?: { frequencyMix?: number; glowIntensity?: number };
         runtimeRequirements?: { dom: boolean };
         parameterSchema?: Record<string, Parameter>;
@@ -39,9 +40,16 @@ declare namespace NoctuneScene {
         /** Player controls bounds in viewport CSS pixels, or null. */
         safeArea: Rect | null;
         /** Viewport-normalized cursor (-1..1). Optional on older hosts; inactive outside the window. */
-        pointer?: { x: number; y: number; active: boolean };
+        pointer?: { x: number; y: number; active: boolean;
+            /** Opt-in background drag. Cumulative CSS-pixel deltas, stable until the next gesture. */
+            drag?: { active: boolean; sequence: number; x: number; y: number; cancelled: boolean };
+        };
         /** Media seconds, independent of scene motion/FFT. Null for missing media or radio; optional on older hosts. */
         playback?: { position: number | null; duration: number | null; playing: boolean; live: boolean; title?: string; artist?: string };
+        /** Effective UI colors (opaque sRGB hex). Optional on older hosts.
+         * mode follows background luminance, including custom palettes;
+         * baseMode is the player's light/dark switch. Refreshed within 200ms. */
+        appearance?: { mode: 'dark' | 'light'; baseMode: 'dark' | 'light'; background: string; foreground: string; accent: string };
         audio: Audio;
     }
     type Surface = HTMLCanvasElement | OffscreenCanvas;

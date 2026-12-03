@@ -1,8 +1,9 @@
 const path = require('node:path');
 const { normalizeAppearance } = require('./window-appearance');
-const { readPackage, validatePackage } = require('./scene-themes');
+const { readPackage, validatePackage, themeCompatibility, assertThemeCompatible } = require('./scene-themes');
+const localization = require('../shared/addon-localization');
 
-function createThemeInstaller({ BrowserWindow, ipcMain, store, icon, getAppearance = () => ({}) }) {
+function createThemeInstaller({ BrowserWindow, ipcMain, store, icon, getAppearance = () => ({}), appVersion = require('../../package.json').version }) {
     const sessions = new Map();
     function session(event) {
         const entry = sessions.get(event.sender);
@@ -12,13 +13,16 @@ function createThemeInstaller({ BrowserWindow, ipcMain, store, icon, getAppearan
     ipcMain.handle('theme-install:details', async event => {
         const { theme } = session(event);
         const status = await store.installationStatus(theme);
-        return { ...theme.manifest, preview: theme.assets[theme.manifest.preview], installation: { state: status.state, installedVersion: status.installedVersion } };
+        const compatibility = themeCompatibility(theme.manifest, appVersion);
+        return { ...localization.manifest(theme.manifest, globalThis.noctuneI18n?.locale || 'ru'), preview: theme.assets[theme.manifest.preview], compatibility,
+            installation: { state: compatibility.compatible ? status.state : 'incompatible', installedVersion: status.installedVersion } };
     });
     ipcMain.handle('theme-install:confirm', async event => {
         const entry = session(event);
         if (entry.installing) return { ok: false, error: (globalThis.noctuneI18n?.t("themeInstaller.installationAlreadyInProgress", {}) ?? "Установка уже выполняется") };
         entry.installing = true;
         try {
+            assertThemeCompatible(entry.theme.manifest, appVersion);
             const imported = await store.installPackage(entry.theme);
             if (imported.unchanged) {
                 entry.installing = false;

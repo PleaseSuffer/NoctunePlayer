@@ -1818,5 +1818,8 @@
   "ux.reassignHotkey": "Переназначить",
   "ux.chooseAnotherHotkey": "Выбрать другое",
   "ux.cancel": "Отмена",
-  "addonStore.configure": "Настроить"
+  "addonStore.configure": "Настроить",
+  "themeInstall.app.minimumPlayerVersion": "Минимальная версия плеера",
+  "themeInstall.app.minimumNotSpecified": "Не указана",
+  "themeInstall.app.incompatibleVersion": "Требуется Noctune {minimum} или новее. Текущая версия: {current}."
 }
